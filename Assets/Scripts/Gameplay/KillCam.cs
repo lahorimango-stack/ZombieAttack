@@ -32,6 +32,8 @@ public class KillCam : MonoBehaviour
     [SerializeField] private Camera mainCamera;
     [Tooltip("Kill cam ke dauran HUD chhup jaye")]
     [SerializeField] private CanvasGroup hudGroup;
+    [Tooltip("Coins wali upar ki patti (HUD se alag) - cinematic mein yeh bhi chhupe (aadha coin nazar aata tha)")]
+    [SerializeField] private CanvasGroup topBarGroup;
     [Tooltip("Upar/neeche kaali cinematic pattiyan")]
     [SerializeField] private RectTransform letterboxTop;
     [SerializeField] private RectTransform letterboxBottom;
@@ -294,6 +296,7 @@ public class KillCam : MonoBehaviour
     private void SetLetterbox(float k)
     {
         if (hudGroup != null) hudGroup.alpha = 1f - k;
+        if (topBarGroup != null) topBarGroup.alpha = 1f - k;
         float h = letterboxHeight * k;
         if (letterboxTop != null) letterboxTop.sizeDelta = new Vector2(letterboxTop.sizeDelta.x, h);
         if (letterboxBottom != null) letterboxBottom.sizeDelta = new Vector2(letterboxBottom.sizeDelta.x, h);

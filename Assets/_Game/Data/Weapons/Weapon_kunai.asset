@@ -32,12 +32,13 @@ MonoBehaviour:
   spinSpeed: 0
   useVisualEulers: 1
   drawnVisualEuler: {x: 68, y: 0, z: 0}
+  drawnSpinSpeed: 0
   flightVisualEuler: {x: 85, y: 0, z: 0}
   alignToVelocity: 0
   lifeTime: 2
   stickOnHit: 1
   stuckVisualEuler: {x: -5, y: 0, z: 0}
-  stuckDepth: -0.04
+  stuckDepth: -0.12
   stuckScale: 0.55
   hitRadius: 0.28
   damage: 30
@@ -73,7 +74,7 @@ MonoBehaviour:
   spawnVfx: {fileID: 0}
   hitVfx: {fileID: 6252713017724115476, guid: dc108d079515e0c45974222efb5d022f, type: 3}
   hitVfxOnEnemies: 0
-  explosionVfx: {fileID: 1837983902061415103, guid: 4ad1c8171fb29da4982d7a7face4c1cd, type: 3}
+  explosionVfx: {fileID: 4166957819242356463, guid: b34e4ac1ba228204eae5ffddf695acd6, type: 3}
   firstSpawnSounds:
   - {fileID: 8300000, guid: 28bbfd8b98f49814ea44d01037e341cd, type: 3}
   - {fileID: 8300000, guid: da1cc02d137cd1c4b8f3e238c46ec4ed, type: 3}

@@ -241,7 +241,7 @@ public class UIManager : MonoBehaviour
         ShowWaveBanner(1, 1, false, isBoss, levelName.ToUpper(), subtitle);
     }
 
-    public void ShowWaveBanner(int wave, int totalWaves, bool isFinal, bool isBoss, string customTitle = null, string customSub = null)
+    public void ShowWaveBanner(int wave, int totalWaves, bool isFinal, bool isBoss, string customTitle = null, string customSub = null, float hold = 1.1f)
     {
         if (waveBanner == null) return;
 
@@ -266,7 +266,7 @@ public class UIManager : MonoBehaviour
         DOTween.Sequence().SetTarget(waveBanner)
             .Append(waveBanner.DOFade(1f, 0.15f))
             .Join(rt.DOScale(1f, 0.3f).SetEase(Ease.OutBack))
-            .AppendInterval(1.1f)
+            .AppendInterval(hold)
             .Append(waveBanner.DOFade(0f, 0.25f))
             .OnComplete(() => waveBanner.gameObject.SetActive(false));
     }
@@ -441,10 +441,23 @@ public class UIManager : MonoBehaviour
     {
         var wc = GameManager.Instance != null ? GameManager.Instance.WeaponController : null;
         if (wc == null || card.Weapon == null || !wc.IsUnlocked(card.Weapon)) return;
+        if (wc.CurrentWeapon == card.Weapon) { card.PlaySelectPunch(); return; }
+        EquipWithFeel(wc, card);
+    }
 
+    /// <summary>
+    /// Weapon haath mein (ASMR): dhaat ki clack + weapon ki apni 'shing' (talwar nikalne jaisi) + card/icon
+    /// ka jhatka + vibration. Pehle sirf ek button click - "kawas" lagta tha
+    /// </summary>
+    private void EquipWithFeel(WeaponFormationController wc, WeaponCardUI card)
+    {
         wc.SelectWeapon(card.Weapon);
-        RefreshWeaponIcons();
+        SoundManager.Instance?.PlayUnlock();
+        var w = card.Weapon;
+        SoundManager.Instance?.PlayWeaponSpawn(w.spawnSounds, 0, w.spawnPitch, Mathf.Max(0.6f, w.spawnVolume), w.firstSpawnSounds);
+        GameManager.Instance?.TriggerMediumHaptic();
         card.PlaySelectPunch();
+        RefreshWeaponIcons();
     }
 
     #endregion
@@ -490,6 +503,9 @@ public class UIManager : MonoBehaviour
         RefreshWeaponIcons();
         PauseForPanel();
         PopIn(weaponPanel);
+        // Cards ek ke baad ek uchhal kar (khali list ek saath nazar aane se behtar ehsaas)
+        for (int i = 0; i < weaponCards.Count; i++)
+            if (weaponCards[i] != null) weaponCards[i].PlayIntro(0.08f + i * 0.045f);
     }
 
     public void OnCloseWeaponPanel()
@@ -503,8 +519,23 @@ public class UIManager : MonoBehaviour
     private void OnWeaponCardAction(WeaponCardUI card)
     {
         var w = card.Weapon;
-        bool ok = Economy.IsOwned(w) ? Economy.TryUpgradeWeapon(w) : Economy.TryBuyWeapon(w);
-        if (!ok) { SoundManager.Instance?.PlayButtonClick(); return; }
+        var wcEquip = GameManager.Instance != null ? GameManager.Instance.WeaponController : null;
+        // Kharida hua magar haath mein nahi: button "EQUIP" hai - sirf haath mein lo (upgrade nahi)
+        if (wcEquip != null && wcEquip.IsUnlocked(w) && wcEquip.CurrentWeapon != w)
+        {
+            EquipWithFeel(wcEquip, card);
+            return;
+        }
+        bool owned = Economy.IsOwned(w);
+        int cost = owned ? Economy.UpgradeCost(w) : w.coinPrice;
+        bool ok = owned ? Economy.TryUpgradeWeapon(w) : Economy.TryBuyWeapon(w);
+        if (!ok)
+        {
+            SoundManager.Instance?.PlayButtonClick();
+            // Coins kam: seedha SHOP (kitne chahiye bata kar) - khaali button dabane se kuch na hona bura lagta tha
+            if (!DevSettings.FreeCoins && Economy.Coins < cost) OpenShopForCoins(cost - Economy.Coins);
+            return;
+        }
         SoundManager.Instance?.PlayUnlock();
         GameManager.Instance?.TriggerMediumHaptic();
         card.PlayPurchasePunch();
@@ -521,13 +552,31 @@ public class UIManager : MonoBehaviour
         PopIn(shopPanel);
     }
 
+    /// <summary> Armory se: coins kam - shop upar khulta hai, band karne par wapis Armory </summary>
+    private void OpenShopForCoins(int need)
+    {
+        if (shopPanel == null) return;
+        PauseForPanel();
+        // Armory chhupa do (dono ek saath = peeche wala ribbon jhaankta tha); shop band hote hi wapis
+        shopFromArmory = weaponPanel != null && weaponPanel.activeSelf;
+        if (shopFromArmory) weaponPanel.SetActive(false);
+        shopPanel.transform.SetAsLastSibling();
+        PopIn(shopPanel);
+        var shop = shopPanel.GetComponentInChildren<ShopUI>(true);
+        if (shop != null) shop.ShowNeedCoins(need);
+    }
+
     public void OnCloseShop()
     {
         ClickFeedback();
         if (shopPanel != null) shopPanel.SetActive(false);
-        ResumeIfPausedByPanel();
+        // Armory se aaya tha: wapis Armory (naye coins ke saath) - game abhi ruka rahe
+        if (shopFromArmory && weaponPanel != null) { shopFromArmory = false; PopIn(weaponPanel); }
+        else ResumeIfPausedByPanel();
         RefreshWeaponIcons();
     }
+
+    private bool shopFromArmory;
 
     /// <summary> Haar ke baad: seedha Armory (upgrade kar ke dobara) </summary>
     public void OnUpgradeFromFail()

@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Grade_1
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: 4641395567864057120}
---- !u!114 &4641395567864057120
+  - {fileID: 3737199745274362242}
+--- !u!114 &3737199745274362242
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}
@@ -32,13 +32,13 @@ MonoBehaviour:
     m_Value: 0
   contrast:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 8
   colorFilter:
     m_OverrideState: 1
-    m_Value: {r: 0.93, g: 0.97, b: 1, a: 1}
+    m_Value: {r: 0.97, g: 1, b: 1.04, a: 1}
   hueShift:
     m_OverrideState: 1
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: 0
+    m_Value: 6

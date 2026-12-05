@@ -32,6 +32,8 @@ public class ShopUI : MonoBehaviour
 
     [Header("--- Feedback ---")]
     [SerializeField] private TMP_Text messageText;
+    [Tooltip("Paas kitne coins")]
+    [SerializeField] private TMP_Text coinsText;
 
     private float nextTick;
 
@@ -82,6 +84,7 @@ public class ShopUI : MonoBehaviour
     public void Refresh()
     {
         RefreshDaily();
+        if (coinsText != null) coinsText.text = DevSettings.FreeCoins ? "FREE (TEST)" : Economy.Coins.ToString("N0");
         var iap = IAPManager.Instance;
         if (starterRoot != null) starterRoot.SetActive(!Economy.StarterPackOwned);
         if (starterPrice != null) starterPrice.text = iap != null ? iap.PriceOf(IAPManager.StarterPackId) : "...";
@@ -98,7 +101,26 @@ public class ShopUI : MonoBehaviour
         int lvl = Economy.ArmorLevel;
         if (armorLevelText != null) armorLevelText.text = lvl >= Economy.MaxArmorLevel ? $"ARMOR MAX  +{lvl * 8}% HP" : $"ARMOR LV {lvl}  +{lvl * 8}% HP";
         if (armorCost != null) armorCost.text = lvl >= Economy.MaxArmorLevel ? "MAX" : Economy.ArmorCost.ToString("N0");
-        if (armorButton != null) armorButton.interactable = lvl < Economy.MaxArmorLevel && Economy.Coins >= Economy.ArmorCost;
+        // Coins kam hon tab bhi dabaya ja sake - kitne chahiye bata dete hain (sirf MAX par band)
+        if (armorButton != null) armorButton.interactable = lvl < Economy.MaxArmorLevel;
+        if (armorCost != null && lvl < Economy.MaxArmorLevel)
+            armorCost.color = DevSettings.FreeCoins || Economy.Coins >= Economy.ArmorCost ? new Color(1f, 0.86f, 0.3f) : new Color(1f, 0.45f, 0.4f);
+    }
+
+    /// <summary> Armory se aaye (coins kam): kitne chahiye + coin packs / muft crate par nazar </summary>
+    public void ShowNeedCoins(int need)
+    {
+        ShowMessage($"NEED {need:N0} MORE COINS");
+        Transform target = Economy.CanClaimDaily && dailyButton != null ? dailyButton.transform : null;
+        if (target != null) { target.DOKill(true); target.DOPunchScale(Vector3.one * 0.12f, 0.5f, 6, 0.5f).SetUpdate(true).SetDelay(0.25f); }
+        if (packButtons != null)
+            for (int i = 0; i < packButtons.Length; i++)
+                if (packButtons[i] != null)
+                {
+                    var t = packButtons[i].transform;
+                    t.DOKill(true);
+                    t.DOPunchScale(Vector3.one * 0.08f, 0.45f, 6, 0.5f).SetUpdate(true).SetDelay(0.35f + i * 0.08f);
+                }
     }
 
     private void RefreshDaily()
@@ -142,7 +164,12 @@ public class ShopUI : MonoBehaviour
 
     private void UpgradeArmor()
     {
-        if (!Economy.TryUpgradeArmor()) return;
+        if (!Economy.TryUpgradeArmor())
+        {
+            SoundManager.Instance?.PlayButtonClick();
+            if (Economy.ArmorLevel < Economy.MaxArmorLevel) ShowNeedCoins(Economy.ArmorCost - Economy.Coins);
+            return;
+        }
         SoundManager.Instance?.PlayUnlock();
         GameManager.Instance?.TriggerMediumHaptic();
         if (armorButton != null) { armorButton.transform.DOKill(true); armorButton.transform.DOPunchScale(Vector3.one * 0.15f, 0.3f, 8, 0.6f).SetUpdate(true); }

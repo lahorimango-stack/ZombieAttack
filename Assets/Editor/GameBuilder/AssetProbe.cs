@@ -8,6 +8,46 @@ using UnityEngine;
 public static class AssetProbe
 {
     /// <summary> Aakhri build ki asal breakdown: kaun se assets sab se bhaari (folder aur type ke hisaab se) </summary>
+    /// <summary> Pichli build ki output files (sab se bari) + settings jo size barhati hain </summary>
+    public static string BuildFiles()
+    {
+        var report = UnityEditor.Build.Reporting.BuildReport.GetLatestReport();
+        var sb = new StringBuilder();
+        if (report != null)
+        {
+            sb.AppendLine($"output={report.summary.outputPath} options={report.summary.options}");
+            foreach (var f in report.GetFiles().OrderByDescending(f => f.size).Take(15))
+                sb.AppendLine($"  {f.size / 1048576f:0.0}MB {f.role} {f.path}");
+        }
+        sb.AppendLine($"arch={PlayerSettings.Android.targetArchitectures} backend={PlayerSettings.GetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Android)} " +
+                      $"aab={EditorUserBuildSettings.buildAppBundle} symbols={UnityEditor.Android.UserBuildSettings.DebugSymbols.level} " +
+                      $"dev={EditorUserBuildSettings.development} split={PlayerSettings.Android.splitApplicationBinary} strip={PlayerSettings.GetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.Android)} " +
+                      $"il2cppCfg={PlayerSettings.GetIl2CppCompilerConfiguration(UnityEditor.Build.NamedBuildTarget.Android)} texComp={EditorUserBuildSettings.androidBuildSubtarget}");
+        return sb.ToString();
+    }
+
+    /// <summary> Folder ki textures ka abhi ka (Android) size </summary>
+    public static string TexSizes()
+    {
+        var texUtil = typeof(Editor).Assembly.GetType("UnityEditor.TextureUtil");
+        var storage = texUtil?.GetMethod("GetStorageMemorySizeLong", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+        var sb = new StringBuilder();
+        foreach (var dir in new[] { "Assets/SkyBoxes", "Assets/StudioNewPunch/Zombies" })
+        {
+            long total = 0; int n = 0; string sample = "";
+            foreach (var guid in AssetDatabase.FindAssets("t:Texture", new[] { dir }))
+            {
+                string p = AssetDatabase.GUIDToAssetPath(guid);
+                var tex = AssetDatabase.LoadAssetAtPath<Texture>(p);
+                long s = storage != null ? (long)storage.Invoke(null, new object[] { tex }) : 0;
+                total += s; n++;
+                if (s > 2_000_000 || sample.Length < 300) sample += $"\n   {s / 1048576f:0.00}MB {tex.width}x{tex.height} {tex.GetType().Name} {System.IO.Path.GetFileName(p)}";
+            }
+            sb.AppendLine($"{dir}: {n} tex, {total / 1048576f:0.0}MB (editor format){sample}");
+        }
+        return sb.ToString();
+    }
+
     public static string BuildSize()
     {
         var report = UnityEditor.Build.Reporting.BuildReport.GetLatestReport();

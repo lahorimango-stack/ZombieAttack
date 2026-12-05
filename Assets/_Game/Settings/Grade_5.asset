@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Grade_5
   m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.VolumeProfile
   components:
-  - {fileID: 6863678484866684653}
---- !u!114 &6863678484866684653
+  - {fileID: 9061848795366875205}
+--- !u!114 &9061848795366875205
 MonoBehaviour:
   m_ObjectHideFlags: 3
   m_CorrespondingSourceObject: {fileID: 0}

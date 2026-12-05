@@ -150,6 +150,7 @@ public class ThrownWeapon : MonoBehaviour
     }
 
     private float visualRefreshTimer;
+    private float drawnAge;
     private bool firstFlightFrame;
 
     void Update()
@@ -157,6 +158,14 @@ public class ThrownWeapon : MonoBehaviour
         // Draw ke dauran (launch se pehle) Hovl particle 2s mein mar jata hai - har 1.5s par dobara chalao
         if (!IsLaunched)
         {
+            // Haath mein ghoomta (Ripper: aari jaisi - zinda aur khatarnak lage)
+            if (Data != null && Data.drawnSpinSpeed != 0f && visualRoot != null && visualRoot != transform)
+            {
+                // Aari start hone jaisa: pehle 0.6s bohot tez (4x) phir apni raftaar par
+                drawnAge += Time.unscaledDeltaTime;
+                float rev = Mathf.Lerp(4f, 1f, Mathf.Clamp01(drawnAge / 0.6f));
+                visualRoot.Rotate(Vector3.forward, Data.drawnSpinSpeed * rev * Time.unscaledDeltaTime, Space.Self); // apne chehre ki dhuri
+            }
             visualRefreshTimer += Time.deltaTime;
             if (visualRefreshTimer >= 1.5f)
             {
@@ -293,6 +302,7 @@ public class ThrownWeapon : MonoBehaviour
             enemy.TakeDamage(Dmg * damageScale, hit.point, velocity.normalized * Data.impactForce);
             if (Data.hitVfxOnEnemies) SpawnVfx(Data.hitVfx, hit.point, -velocity.normalized, 2f);
             SoundManager.Instance?.PlayRandomSFX(Data.hitSounds, 0.9f, 1.1f, 0.8f);
+            SoundManager.Instance?.PlayFleshHit(Data.stickOnHit); // ASMR: maans ki thump + blade 'thunk'
             if (Data.chainCount > 0) ChainLightning(enemy, hit.point);
 
             if (pierceLeft > 0)

@@ -113,6 +113,13 @@ public class DamagePopups : MonoBehaviour
         Instance.RegisterKill();
     }
 
+    /// <summary> Sar par laga: bara laal "HEADSHOT" (damage numbers band hon tab bhi) </summary>
+    public static void ShowHeadshot(Vector3 worldPos)
+    {
+        if (Instance == null) return;
+        Instance.Spawn(worldPos, "HEADSHOT", new Color(1f, 0.28f, 0.18f), 1.45f, 1.3f);
+    }
+
     private Popup Spawn(Vector3 world, string value, Color color, float scale, float lifeMul = 1f)
     {
         if (pool.Count == 0) return null;
@@ -147,6 +154,7 @@ public class DamagePopups : MonoBehaviour
         comboAge = 0f;
         if (comboSound != null && SoundManager.Instance != null)
             SoundManager.Instance.PlaySFX(comboSound, 0.9f + comboCount * 0.05f, 0.95f + comboCount * 0.05f, 0.6f);
+        if (comboCount >= 4) SoundManager.Instance?.PlayComboCallout(); // "DOMINATING!"
     }
 
     private Canvas ownCanvas;

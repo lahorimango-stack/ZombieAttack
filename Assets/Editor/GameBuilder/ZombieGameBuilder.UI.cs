@@ -80,6 +80,7 @@ public static partial class ZombieGameBuilder
     #region Screens
 
     private static CanvasGroup builtHudGroup;
+    private static CanvasGroup builtTopBarGroup;
 
     /// <summary> Hamle par screen: khud banaya khooni kinara texture + DamageScreenFX (DOTween) </summary>
     private static void BuildDamageScreenFX(Transform canvasRoot)
@@ -250,6 +251,7 @@ public static partial class ZombieGameBuilder
         Set(kc, "killCamera", builtKillCamera);
         Set(kc, "mainCamera", builtMainCamera);
         Set(kc, "hudGroup", builtHudGroup);
+        Set(kc, "topBarGroup", builtTopBarGroup);
         Set(kc, "letterboxTop", top.rectTransform);
         Set(kc, "letterboxBottom", bottom.rectTransform);
         Set(kc, "fxVolume", builtKillCamVolume);
@@ -284,6 +286,7 @@ public static partial class ZombieGameBuilder
         Set(end, "winVolume", builtWinVolume);
         Set(end, "failVolume", builtFailVolume);
         Set(end, "hudGroup", builtHudGroup);
+        Set(end, "topBarGroup", builtTopBarGroup);
         Set(end, "letterboxTop", top.rectTransform);
         Set(end, "letterboxBottom", bottom.rectTransform);
         Set(end, "band", band.rectTransform);
@@ -302,11 +305,14 @@ public static partial class ZombieGameBuilder
     private static void BuildTopBar(RectTransform safe, UIManager ui)
     {
         var bar = Rect("TopBar", safe);
+        builtTopBarGroup = bar.gameObject.AddComponent<CanvasGroup>(); // cinematic mein HUD ke saath chhupe
         StretchFull(bar);
 
         var pill = Img(bar, "CoinPill", UISprite("StatusBarFrame_White"), new Vector2(0f, 1f), new Vector2(215f, -80f), new Color(0.08f, 0.08f, 0.12f, 0.85f), new Vector2(320f, 92f));
         var coinIcon = Img(pill.transform, "CoinIcon", UISprite("StatusBarIcon_Gold"), new Vector2(0f, 0.5f), new Vector2(15f, 0f), Color.white, new Vector2(110f, 110f));
-        var coinText = Txt(pill.transform, "CoinText", "0", 56f, new Vector2(0.5f, 0.5f), new Vector2(35f, 2f), new Vector2(220f, 80f), TextYellow, TextAlignmentOptions.Center);
+        // Icon ke foran baad (center mein "1" icon se door tairta tha)
+        var coinText = Txt(pill.transform, "CoinText", "0", 56f, new Vector2(0f, 0.5f), new Vector2(182f, 2f), new Vector2(200f, 80f), TextYellow, TextAlignmentOptions.Left);
+        coinText.enableAutoSizing = true; coinText.fontSizeMin = 30f; coinText.fontSizeMax = 56f;
 
         Set(ui, "coinText", coinText);
         Set(ui, "coinIcon", coinIcon.rectTransform);
@@ -373,21 +379,24 @@ public static partial class ZombieGameBuilder
         levelText.fontSizeMin = 26f;
         levelText.fontSizeMax = 54f;
 
-        // Kills progress
-        var progFrame = Img(hud, "ProgressBar", UISprite("Slider11_Frame"), new Vector2(0.5f, 1f), new Vector2(30f, -160f), Color.white, new Vector2(600f, 58f));
+        // (User: HUD overlap) - teen saaf qataarein, sab beech mein, icons bar ke ANDAR (bahar nikle icons coins
+        // aur level likhai par chadh jate the): 1) coins | LEVEL | pause  2) health (sab se zaroori)  3) kills
+
+        // Barricade HP - doosri qataar
+        var hpFrame = Img(hud, "BarricadeBar", UISprite("Slider10_Frame"), new Vector2(0.5f, 1f), new Vector2(0f, -158f), Color.white, new Vector2(640f, 56f));
+        var hpFill = FillImage(hpFrame.transform, "Fill", UISprite("Slider10_Fill_Green"), new Vector4(6f, 6f, 6f, 6f));
+        Img(hpFrame.transform, "ShieldIcon", UISprite("Icon_StatsIcon_Hp01"), new Vector2(0f, 0.5f), new Vector2(34f, 0f), Color.white, new Vector2(60f, 60f));
+        var hpText = Txt(hpFrame.transform, "Text", "100%", 36f, new Vector2(0.5f, 0.5f), new Vector2(20f, 2f), new Vector2(300f, 50f), TextWhite, TextAlignmentOptions.Center, true);
+
+        // Kills progress - teesri qataar (patla)
+        var progFrame = Img(hud, "ProgressBar", UISprite("Slider11_Frame"), new Vector2(0.5f, 1f), new Vector2(0f, -222f), Color.white, new Vector2(540f, 46f));
         var progFill = FillImage(progFrame.transform, "Fill", UISprite("Slider11_Fill_Yellow"), new Vector4(8f, 8f, 8f, 8f));
         progFill.fillAmount = 0f;
-        Img(progFrame.transform, "SkullIcon", UISprite("Icon_StatsIcon_Skeleton"), new Vector2(0f, 0.5f), new Vector2(-30f, 0f), Color.white, new Vector2(96f, 96f));
-        var progText = Txt(progFrame.transform, "Text", "0/0", 40f, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(300f, 56f), TextWhite, TextAlignmentOptions.Center, true);
-
-        // Barricade HP
-        var hpFrame = Img(hud, "BarricadeBar", UISprite("Slider10_Frame"), new Vector2(0.5f, 1f), new Vector2(30f, -235f), Color.white, new Vector2(600f, 52f));
-        var hpFill = FillImage(hpFrame.transform, "Fill", UISprite("Slider10_Fill_Green"), new Vector4(6f, 6f, 6f, 6f));
-        Img(hpFrame.transform, "ShieldIcon", UISprite("Icon_StatsIcon_Hp01"), new Vector2(0f, 0.5f), new Vector2(-30f, 0f), Color.white, new Vector2(88f, 88f));
-        var hpText = Txt(hpFrame.transform, "Text", "100%", 36f, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(300f, 50f), TextWhite, TextAlignmentOptions.Center, true);
+        Img(progFrame.transform, "SkullIcon", UISprite("Icon_StatsIcon_Skeleton"), new Vector2(0f, 0.5f), new Vector2(30f, 0f), Color.white, new Vector2(52f, 52f));
+        var progText = Txt(progFrame.transform, "Text", "0/0", 32f, new Vector2(0.5f, 0.5f), new Vector2(16f, 2f), new Vector2(300f, 44f), TextWhite, TextAlignmentOptions.Center, true);
 
         // Boss bar (boss aate hi): naam + bara laal bar
-        var bossRoot = Rect("BossBar", hud, new Vector2(0.5f, 1f), new Vector2(0f, -330f), new Vector2(820f, 120f));
+        var bossRoot = Rect("BossBar", hud, new Vector2(0.5f, 1f), new Vector2(0f, -320f), new Vector2(820f, 120f));
         var bossName = Txt(bossRoot, "Name", "KING OF THE DEAD", 44f, new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(800f, 56f), new Color(1f, 0.35f, 0.3f), TextAlignmentOptions.Center, true);
         var bossFrame = Img(bossRoot, "Frame", UISprite("Slider10_Frame"), new Vector2(0.5f, 0f), new Vector2(0f, 30f), Color.white, new Vector2(800f, 56f));
         var bossFill = FillImage(bossFrame.transform, "Fill", UISprite("Slider10_Fill_Red"), new Vector4(6f, 6f, 6f, 6f));
@@ -409,13 +418,13 @@ public static partial class ZombieGameBuilder
         // Purana tutorial hint hata diya - naya haath wala tutorial (TutorialController) canvas par alag hai
 
         // Wave banner: chhoti patti HUD ke bilkul neeche (screen ka beech khula - zombies nazar aate rahein)
-        var banner = Rect("WaveBanner", hud, new Vector2(0.5f, 1f), new Vector2(0f, -400f), new Vector2(720f, 140f));
+        var banner = Rect("WaveBanner", hud, new Vector2(0.5f, 1f), new Vector2(0f, -455f), new Vector2(720f, 170f)); // boss bar (-260..-380) ke neeche
         var bannerCg = banner.gameObject.AddComponent<CanvasGroup>();
         bannerCg.blocksRaycasts = false;
         bannerCg.interactable = false;
-        var bannerBg = Img(banner, "BG", UISprite("Play_ActionText_Frame_Orange"), new Vector2(0.5f, 0.5f), Vector2.zero, new Color(1f, 1f, 1f, 0.92f), new Vector2(720f, 140f));
-        var bannerTitle = Txt(banner, "Title", "WAVE 1/3", 62f, new Vector2(0.5f, 0.5f), new Vector2(0f, 16f), new Vector2(700f, 76f), TextWhite, TextAlignmentOptions.Center, true);
-        var bannerSub = Txt(banner, "Sub", "Zombies are coming...", 30f, new Vector2(0.5f, 0.5f), new Vector2(0f, -38f), new Vector2(680f, 40f), TextYellow, TextAlignmentOptions.Center, true);
+        var bannerBg = Img(banner, "BG", UISprite("Play_ActionText_Frame_Orange"), new Vector2(0.5f, 0.5f), Vector2.zero, new Color(1f, 1f, 1f, 0.92f), new Vector2(720f, 170f)); // (sub text border ke neeche nikalta tha)
+        var bannerTitle = Txt(banner, "Title", "WAVE 1/3", 58f, new Vector2(0.5f, 0.5f), new Vector2(0f, 22f), new Vector2(660f, 70f), TextWhite, TextAlignmentOptions.Center, true);
+        var bannerSub = Txt(banner, "Sub", "Zombies are coming...", 30f, new Vector2(0.5f, 0.5f), new Vector2(0f, -30f), new Vector2(620f, 38f), TextYellow, TextAlignmentOptions.Center, true);
 
         // Kill cam mein HUD fade karne ke liye
         var hudGroup = hud.gameObject.AddComponent<CanvasGroup>();
@@ -490,11 +499,12 @@ public static partial class ZombieGameBuilder
         button.targetGraphic = frame;
         card.gameObject.AddComponent<UIButtonFeedback>();
 
-        var icon = Img(card, "Icon", weapon.icon, new Vector2(0.5f, 1f), new Vector2(0f, -115f), Color.white, new Vector2(165f, 165f));
+        var icon = Img(card, "Icon", weapon.icon, new Vector2(0.5f, 1f), new Vector2(0f, -122f), Color.white, new Vector2(145f, 145f)); // label se neeche
         icon.preserveAspect = true;
         var name = Txt(card, "Name", weapon.displayName.ToUpper(), 40f, new Vector2(0.5f, 1f), new Vector2(0f, -222f), new Vector2(390f, 52f), TextWhite, TextAlignmentOptions.Center, true);
         name.enableAutoSizing = true; name.fontSizeMin = 26f; name.fontSizeMax = 40f;
-        var level = Txt(card, "Level", "LV 1", 30f, new Vector2(0f, 1f), new Vector2(62f, -38f), new Vector2(110f, 40f), TextYellow, TextAlignmentOptions.Left, true);
+        // LV top-right kone mein (pehle EQUIPPED label ke neeche dab jata tha aur card se bahar nikalta tha)
+        var level = Txt(card, "Level", "LV 1", 30f, new Vector2(1f, 1f), new Vector2(-58f, -38f), new Vector2(90f, 40f), TextYellow, TextAlignmentOptions.Right, true);
 
         // Stats
         var stats = Rect("Stats", card, new Vector2(0.5f, 0f), new Vector2(0f, 150f), new Vector2(360f, 96f));
@@ -522,8 +532,10 @@ public static partial class ZombieGameBuilder
         Txt(locked, "Hint", "UNLOCKS AT", 30f, new Vector2(0.5f, 0f), new Vector2(0f, 140f), new Vector2(380f, 50f), TextWhite, TextAlignmentOptions.Center);
 
         // Equipped badge
-        var badge = Img(card, "Equipped", UISprite("Label_TitleRibbon_Green"), new Vector2(0.5f, 1f), new Vector2(0f, -10f), Color.white, new Vector2(300f, 84f));
-        Txt(badge.transform, "Text", "EQUIPPED", 34f, new Vector2(0.5f, 0.5f), new Vector2(0f, 8f), new Vector2(260f, 60f), TextWhite, TextAlignmentOptions.Center, true);
+        // EQUIPPED: chhota label top-left kone mein (LV ke saath takrata tha)
+        var badge = Img(card, "Equipped", UISprite("Label_TitleRibbon_Green"), new Vector2(0f, 1f), new Vector2(122f, -8f), Color.white, new Vector2(220f, 66f));
+        var eqText = Txt(badge.transform, "Text", "EQUIPPED", 28f, new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(190f, 48f), TextWhite, TextAlignmentOptions.Center, true);
+        eqText.enableAutoSizing = true; eqText.fontSizeMin = 18f; eqText.fontSizeMax = 28f;
 
         var ui = card.gameObject.AddComponent<WeaponCardUI>();
         Set(ui, "weapon", weapon);
@@ -581,7 +593,7 @@ public static partial class ZombieGameBuilder
         var shop = panel.gameObject.AddComponent<ShopUI>();
 
         // 1. Free daily crate
-        var daily = Img(window, "Daily", UISprite("Frame_CardFrame03_Blue"), new Vector2(0.5f, 1f), new Vector2(0f, -230f), Color.white, new Vector2(880f, 200f));
+        var daily = Img(window, "Daily", UISprite("Frame_CardFrame03_Blue"), new Vector2(0.5f, 1f), new Vector2(0f, -280f), Color.white, new Vector2(880f, 200f));
         var chest = Img(daily.transform, "Chest", GameIcon("icon_chest"), new Vector2(0f, 0.5f), new Vector2(110f, 0f), Color.white, new Vector2(150f, 140f));
         chest.preserveAspect = true;
         Txt(daily.transform, "Title", "FREE DAILY CRATE", 44f, new Vector2(0f, 0.5f), new Vector2(380f, 32f), new Vector2(400f, 56f), TextWhite, TextAlignmentOptions.Left, true);
@@ -590,7 +602,7 @@ public static partial class ZombieGameBuilder
         var dailyLbl = dailyBtn.GetComponentInChildren<TMP_Text>();
 
         // 2. Starter pack
-        var starter = Img(window, "StarterPack", UISprite("Frame_CardFrame03_Green"), new Vector2(0.5f, 1f), new Vector2(0f, -470f), Color.white, new Vector2(880f, 240f));
+        var starter = Img(window, "StarterPack", UISprite("Frame_CardFrame03_Green"), new Vector2(0.5f, 1f), new Vector2(0f, -515f), Color.white, new Vector2(880f, 240f));
         var bag = Img(starter.transform, "Bag", GameIcon("icon_bag"), new Vector2(0f, 0.5f), new Vector2(110f, 6f), Color.white, new Vector2(150f, 145f));
         bag.preserveAspect = true;
         Txt(starter.transform, "Title", "STARTER PACK", 46f, new Vector2(0f, 0.5f), new Vector2(390f, 60f), new Vector2(420f, 60f), TextYellow, TextAlignmentOptions.Left, true);
@@ -602,17 +614,24 @@ public static partial class ZombieGameBuilder
         string[] packIcons = { "icon_gold", "icon_golds", "icon_chest" };
         for (int i = 0; i < 3; i++)
         {
-            var card = Img(window, "Pack" + i, UISprite("Frame_CardFrame03_Blue"), new Vector2(0.5f, 1f), new Vector2(-295f + i * 295f, -810f), Color.white, new Vector2(275f, 360f));
+            var card = Img(window, "Pack" + i, UISprite("Frame_CardFrame03_Blue"), new Vector2(0.5f, 1f), new Vector2(-295f + i * 295f, -855f), Color.white, new Vector2(275f, 360f));
             var ic = Img(card.transform, "Icon", GameIcon(packIcons[i]), new Vector2(0.5f, 1f), new Vector2(0f, -95f), Color.white, new Vector2(150f, 130f));
             ic.preserveAspect = true;
             packAmts[i] = Txt(card.transform, "Amount", "1,200", 44f, new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(250f, 56f), TextYellow, TextAlignmentOptions.Center, true);
             Txt(card.transform, "Coins", "COINS", 26f, new Vector2(0.5f, 0.5f), new Vector2(0f, -62f), new Vector2(250f, 36f), TextWhite, TextAlignmentOptions.Center);
             packBtns[i] = Btn(card.transform, "Buy", UISprite("Btn_MainButton_Green"), new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(230f, 90f), "...", 32f, null);
             packPrices[i] = packBtns[i].GetComponentInChildren<TMP_Text>();
+            if (i > 0)
+            {
+                // Pasand ka nishaan: beech wala POPULAR, bara BEST VALUE
+                var tag = Img(card.transform, "Tag", UISprite(i == 2 ? "Label_TitleRibbon_Orange" : "Label_TitleRibbon_Green"), new Vector2(0.5f, 1f), new Vector2(0f, 4f), Color.white, new Vector2(250f, 64f));
+                var tagText = Txt(tag.transform, "Text", i == 2 ? "BEST VALUE" : "POPULAR", 26f, new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(220f, 46f), TextWhite, TextAlignmentOptions.Center, true);
+                tagText.enableAutoSizing = true; tagText.fontSizeMin = 16f; tagText.fontSizeMax = 26f;
+            }
         }
 
         // 4. Armor
-        var armor = Img(window, "Armor", UISprite("Frame_CardFrame03_Blue"), new Vector2(0.5f, 1f), new Vector2(0f, -1135f), Color.white, new Vector2(880f, 200f));
+        var armor = Img(window, "Armor", UISprite("Frame_CardFrame03_Blue"), new Vector2(0.5f, 1f), new Vector2(0f, -1170f), Color.white, new Vector2(880f, 200f));
         var shield = Img(armor.transform, "Shield", GameIcon("icon_shield"), new Vector2(0f, 0.5f), new Vector2(105f, 0f), Color.white, new Vector2(130f, 140f));
         shield.preserveAspect = true;
         var armorLvl = Txt(armor.transform, "Level", "ARMOR LV 1", 38f, new Vector2(0f, 0.5f), new Vector2(395f, 22f), new Vector2(430f, 56f), TextWhite, TextAlignmentOptions.Left, true);
@@ -622,7 +641,11 @@ public static partial class ZombieGameBuilder
         Img(armorBtn.transform, "Coin", UISprite("StatusBarIcon_Gold"), new Vector2(0f, 0.5f), new Vector2(50f, 6f), Color.white, new Vector2(56f, 56f));
         var armorCost = Txt(armorBtn.transform, "Cost", "120", 38f, new Vector2(0.5f, 0.5f), new Vector2(30f, 6f), new Vector2(140f, 56f), TextYellow, TextAlignmentOptions.Center, true);
 
-        var msg = Txt(window, "Message", "", 36f, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(860f, 56f), TextYellow, TextAlignmentOptions.Center, true);
+        // Paas kitne coins (pehle shop mein dikhte hi nahi the) + paigham usi ke saath (neeche nazar nahi aata tha)
+        var bal = Img(window, "Balance", UISprite("StatusBarFrame_White"), new Vector2(0.5f, 1f), new Vector2(0f, -128f), new Color(0.08f, 0.08f, 0.12f, 0.85f), new Vector2(360f, 70f));
+        Img(bal.transform, "Coin", UISprite("StatusBarIcon_Gold"), new Vector2(0f, 0.5f), new Vector2(40f, 0f), Color.white, new Vector2(78f, 78f));
+        var balText = Txt(bal.transform, "Coins", "0", 44f, new Vector2(0f, 0.5f), new Vector2(205f, 2f), new Vector2(230f, 60f), TextYellow, TextAlignmentOptions.Left, true);
+        var msg = Txt(window, "Message", "", 34f, new Vector2(0.5f, 1f), new Vector2(0f, -1300f), new Vector2(860f, 56f), new Color(1f, 0.55f, 0.45f), TextAlignmentOptions.Center, true);
 
         CloseButton(window, ui.OnCloseShop);
         panel.gameObject.SetActive(false);
@@ -641,6 +664,7 @@ public static partial class ZombieGameBuilder
         Set(shop, "armorLevelText", armorLvl);
         Set(shop, "armorCost", armorCost);
         Set(shop, "messageText", msg);
+        Set(shop, "coinsText", balText);
         Set(ui, "shopPanel", panel.gameObject);
     }
     private static Image StatBar(RectTransform parent, string label, float y, out TMP_Text value)
@@ -773,7 +797,8 @@ public static partial class ZombieGameBuilder
 
     private static void CloseButton(RectTransform window, UnityAction action)
     {
-        var btn = Btn(window, "CloseButton", UISprite("Btn_OtherButton_Circle01_n"), new Vector2(1f, 1f), new Vector2(-20f, -20f), new Vector2(120f, 120f), null, 0f, action);
+        // Window ke andar top-right (pehle kone aur title ribbon par chadha hua tha)
+        var btn = Btn(window, "CloseButton", UISprite("Btn_OtherButton_Circle01_n"), new Vector2(1f, 1f), new Vector2(-72f, -72f), new Vector2(108f, 108f), null, 0f, action);
         Img(btn.transform, "Icon", UISprite("Icon_PictoIcon_Close01"), new Vector2(0.5f, 0.5f), new Vector2(0f, 3f), Color.white, new Vector2(64f, 64f));
     }
 

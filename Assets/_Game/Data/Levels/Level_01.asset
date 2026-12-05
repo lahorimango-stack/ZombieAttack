@@ -13,41 +13,51 @@ MonoBehaviour:
   m_Name: Level_01
   m_EditorClassIdentifier: Assembly-CSharp::LevelDataSO
   levelName: First Night
-  levelSubtitle: Draw weapons, release to throw!
+  levelSubtitle: Aim for the head!
   isBossLevel: 0
   minMoveX: -2.4
   maxMoveX: 2.4
-  enemyHealthMultiplier: 0.5
-  enemySpeedMultiplier: 0.95
-  maxAliveOnField: 7
+  enemyHealthMultiplier: 1
+  enemySpeedMultiplier: 1.1
+  maxAliveOnField: 10
   environmentIndex: -1
   environmentScene: Env_01
   barricadeHealth: 150
   completionCoins: 40
   waves:
-  - waveName: Wave 1
+  - waveName: Warm Up
     delayBeforeWave: 0.5
-    waveClearPercentage: 0.7
+    waveClearPercentage: 0.75
     showBanner: 1
     enemyPacks:
-    - spawnFrom: 0
-      enemyPrefab: {fileID: 7213973932497841770, guid: 18cf329ce86f2114dbcec9513117569d, type: 3}
-      variantPrefabs:
-      - {fileID: 4245521589735788394, guid: 33200f961b964ff4ea19d8321e78a8ef, type: 3}
-      - {fileID: 7022857564325383112, guid: 17d25a92cdf23dc4a9a717d18ab02647, type: 3}
-      count: 2
-      clusterSpread: 6
-      spawnInterval: 0.9
-      startDelay: 0
     - spawnFrom: 0
       enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
       variantPrefabs:
       - {fileID: 7728190569965719751, guid: a37da50b666fc5040bf5a00511ed1457, type: 3}
       - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
       count: 2
-      clusterSpread: 6
-      spawnInterval: 0.75
-      startDelay: 0.8
+      clusterSpread: 2
+      spawnInterval: 0.5
+      startDelay: 0.2
+    - spawnFrom: 0
+      enemyPrefab: {fileID: 6661923557537822885, guid: 0019032f4b48887499d008758b8b4794, type: 3}
+      variantPrefabs:
+      - {fileID: 4334591631115332176, guid: 9faf6eddb734ce841a3bea391bfb4db5, type: 3}
+      - {fileID: 7051874692334990440, guid: a24546c812365b9468eac49e1b5fa46f, type: 3}
+      - {fileID: 5719514883313091358, guid: db85f4cc49cd3874b9b145e6473d87cf, type: 3}
+      count: 3
+      clusterSpread: 2
+      spawnInterval: 0.35
+      startDelay: 2.5
+    - spawnFrom: 0
+      enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
+      variantPrefabs:
+      - {fileID: 7728190569965719751, guid: a37da50b666fc5040bf5a00511ed1457, type: 3}
+      - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
+      count: 3
+      clusterSpread: 2
+      spawnInterval: 0.4
+      startDelay: 6
     - spawnFrom: 0
       enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
       variantPrefabs:
@@ -55,11 +65,71 @@ MonoBehaviour:
       - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
       count: 1
       clusterSpread: 6
-      spawnInterval: 0.3
-      startDelay: 6.5
-  - waveName: Wave 2
-    delayBeforeWave: 2
-    waveClearPercentage: 0.7
+      spawnInterval: 0.45
+      startDelay: 3.3
+  - waveName: They Hear You
+    delayBeforeWave: 1.5
+    waveClearPercentage: 0.75
+    showBanner: 1
+    enemyPacks:
+    - spawnFrom: 0
+      enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
+      variantPrefabs:
+      - {fileID: 7728190569965719751, guid: a37da50b666fc5040bf5a00511ed1457, type: 3}
+      - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
+      count: 3
+      clusterSpread: 2
+      spawnInterval: 0.35
+      startDelay: 0.3
+    - spawnFrom: 0
+      enemyPrefab: {fileID: 7213973932497841770, guid: 18cf329ce86f2114dbcec9513117569d, type: 3}
+      variantPrefabs:
+      - {fileID: 4245521589735788394, guid: 33200f961b964ff4ea19d8321e78a8ef, type: 3}
+      - {fileID: 7022857564325383112, guid: 17d25a92cdf23dc4a9a717d18ab02647, type: 3}
+      count: 3
+      clusterSpread: 2
+      spawnInterval: 0.35
+      startDelay: 2.5
+    - spawnFrom: 0
+      enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
+      variantPrefabs:
+      - {fileID: 7728190569965719751, guid: a37da50b666fc5040bf5a00511ed1457, type: 3}
+      - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
+      count: 3
+      clusterSpread: 2
+      spawnInterval: 0.35
+      startDelay: 5.5
+    - spawnFrom: 0
+      enemyPrefab: {fileID: 6661923557537822885, guid: 0019032f4b48887499d008758b8b4794, type: 3}
+      variantPrefabs:
+      - {fileID: 4334591631115332176, guid: 9faf6eddb734ce841a3bea391bfb4db5, type: 3}
+      - {fileID: 7051874692334990440, guid: a24546c812365b9468eac49e1b5fa46f, type: 3}
+      - {fileID: 5719514883313091358, guid: db85f4cc49cd3874b9b145e6473d87cf, type: 3}
+      count: 2
+      clusterSpread: 2
+      spawnInterval: 0.4
+      startDelay: 8
+    - spawnFrom: 0
+      enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
+      variantPrefabs:
+      - {fileID: 7728190569965719751, guid: a37da50b666fc5040bf5a00511ed1457, type: 3}
+      - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
+      count: 1
+      clusterSpread: 6
+      spawnInterval: 0.45
+      startDelay: 3.3
+    - spawnFrom: 0
+      enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
+      variantPrefabs:
+      - {fileID: 7728190569965719751, guid: a37da50b666fc5040bf5a00511ed1457, type: 3}
+      - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
+      count: 1
+      clusterSpread: 6
+      spawnInterval: 0.45
+      startDelay: 8.8
+  - waveName: Final Rush
+    delayBeforeWave: 1.5
+    waveClearPercentage: 1
     showBanner: 1
     enemyPacks:
     - spawnFrom: 0
@@ -68,71 +138,52 @@ MonoBehaviour:
       - {fileID: 4334591631115332176, guid: 9faf6eddb734ce841a3bea391bfb4db5, type: 3}
       - {fileID: 7051874692334990440, guid: a24546c812365b9468eac49e1b5fa46f, type: 3}
       - {fileID: 5719514883313091358, guid: db85f4cc49cd3874b9b145e6473d87cf, type: 3}
-      count: 1
-      clusterSpread: 6
-      spawnInterval: 0.9
-      startDelay: 0
+      count: 3
+      clusterSpread: 2
+      spawnInterval: 0.35
+      startDelay: 0.3
     - spawnFrom: 0
       enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
       variantPrefabs:
       - {fileID: 7728190569965719751, guid: a37da50b666fc5040bf5a00511ed1457, type: 3}
       - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
-      count: 2
-      clusterSpread: 6
-      spawnInterval: 0.75
-      startDelay: 0.8
-    - spawnFrom: 0
-      enemyPrefab: {fileID: 8498405815976917023, guid: 0cf28d16a72d050449b63ade2e6c1501, type: 3}
-      variantPrefabs: []
-      count: 1
-      clusterSpread: 6
-      spawnInterval: 1.5
-      startDelay: 1.6
-    - spawnFrom: 4
-      enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
-      variantPrefabs:
-      - {fileID: 7728190569965719751, guid: a37da50b666fc5040bf5a00511ed1457, type: 3}
-      - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
-      count: 2
-      clusterSpread: 6
-      spawnInterval: 0.3
-      startDelay: 7
-  - waveName: Final
-    delayBeforeWave: 2
-    waveClearPercentage: 1
-    showBanner: 1
-    enemyPacks:
+      count: 6
+      clusterSpread: 2
+      spawnInterval: 0.25
+      startDelay: 3
     - spawnFrom: 0
       enemyPrefab: {fileID: 7213973932497841770, guid: 18cf329ce86f2114dbcec9513117569d, type: 3}
       variantPrefabs:
       - {fileID: 4245521589735788394, guid: 33200f961b964ff4ea19d8321e78a8ef, type: 3}
       - {fileID: 7022857564325383112, guid: 17d25a92cdf23dc4a9a717d18ab02647, type: 3}
       count: 2
-      clusterSpread: 6
-      spawnInterval: 0.9
-      startDelay: 0
+      clusterSpread: 2
+      spawnInterval: 0.4
+      startDelay: 6.5
     - spawnFrom: 0
       enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
       variantPrefabs:
       - {fileID: 7728190569965719751, guid: a37da50b666fc5040bf5a00511ed1457, type: 3}
       - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
-      count: 2
-      clusterSpread: 6
-      spawnInterval: 0.75
-      startDelay: 0.8
+      count: 3
+      clusterSpread: 2
+      spawnInterval: 0.3
+      startDelay: 9.5
     - spawnFrom: 0
-      enemyPrefab: {fileID: 8498405815976917023, guid: 0cf28d16a72d050449b63ade2e6c1501, type: 3}
-      variantPrefabs: []
+      enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
+      variantPrefabs:
+      - {fileID: 7728190569965719751, guid: a37da50b666fc5040bf5a00511ed1457, type: 3}
+      - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
       count: 1
       clusterSpread: 6
-      spawnInterval: 1.5
-      startDelay: 1.6
-    - spawnFrom: 4
+      spawnInterval: 0.45
+      startDelay: 1.1
+    - spawnFrom: 0
       enemyPrefab: {fileID: 98893828058848075, guid: 3905594679a81df4b826104ffdbb8e04, type: 3}
       variantPrefabs:
       - {fileID: 7728190569965719751, guid: a37da50b666fc5040bf5a00511ed1457, type: 3}
       - {fileID: 2654413566701841396, guid: 8e3e009e6b676c7499a2eb6c90339037, type: 3}
-      count: 2
+      count: 1
       clusterSpread: 6
-      spawnInterval: 0.3
-      startDelay: 7.5
+      spawnInterval: 0.45
+      startDelay: 7.3

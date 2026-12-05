@@ -316,7 +316,7 @@ public class StandardEnemy : HumanoidEnemy
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    private static void ResetActive() { Active.Clear(); globalNextBlood = 0f; }
+    private static void ResetActive() { Active.Clear(); Corpses.Clear(); globalNextBlood = 0f; }
 
     private void SetupMovementAndAnimationSpeed()
     {
@@ -346,6 +346,10 @@ public class StandardEnemy : HumanoidEnemy
     /// <summary> Level difficulty: zombie ki raftar (root motion ke saath animation bhi tez) </summary>
     public void ApplySpeedMultiplier(float multiplier)
     {
+        // Daudne wale (Sprint) pehle hi asli daud mein - upar se level ka multiplier unhe ghair-qudrati tez
+        // (fast-forward jaisa) bana deta tha. Unki had 1.03; mushkil level ki HP se aati hai
+        bool runner = moveAnimations != null && moveAnimations.Length > 0 && moveAnimations[0].StartsWith("Sprint");
+        if (runner) multiplier = Mathf.Min(multiplier, 1.03f);
         speedMultiplier = multiplier;
         baseAnimSpeed *= multiplier;
         actualMoveSpeed *= multiplier;
@@ -366,6 +370,16 @@ public class StandardEnemy : HumanoidEnemy
     }
 
     public bool IsHurried => hurried;
+
+    /// <summary> Level ka aakhri zombie: daud kar player ki taraf (intezar bore karta tha) </summary>
+    public void RunToPlayer()
+    {
+        if (IsDead) return;
+        if (CanStandUp) { StandUpAndRun(); return; }
+        hurried = true;
+        if (isAttacking || isChasing || standingUp) return;
+        StartChase();
+    }
 
     /// <summary> Blockade ka gap: is Z line se peeche zombie sirf gap ki chaurai mein chale (container ke andar se na guzre) </summary>
     public void SetGap(float z, float halfWidth)
@@ -862,12 +876,43 @@ public class StandardEnemy : HumanoidEnemy
         return true;
     }
 
+    // Sar (HEADSHOT): humanoid zombie ki Head haddi
+    private Transform headBone;
+    private bool headBoneSearched;
+    private static float nextHeadshotFx, nextKillStop;
+
+    private bool IsHeadshot(Vector3 hitPoint)
+    {
+        if (!headBoneSearched)
+        {
+            headBoneSearched = true;
+            if (animator != null && animator.isHuman) headBone = animator.GetBoneTransform(HumanBodyBones.Head);
+        }
+        if (headBone == null) return false;
+        float r = 0.27f * transform.lossyScale.y;
+        return (hitPoint - headBone.position).sqrMagnitude < r * r;
+    }
+
     protected override void OnGetHit(float damage, Vector3 hitPoint, Vector3 impulse)
     {
         if (IsDead) return;
 
+        // HEADSHOT: zyada damage + apna dhamakedaar feedback (player sar ka nishana lene ki koshish kare)
+        bool headshot = IsHeadshot(hitPoint);
+        if (headshot) damage *= isBoss ? 1.5f : 2.5f;
+
         float before = Health;
         Health -= damage;
+
+        if (headshot && Time.unscaledTime >= nextHeadshotFx)
+        {
+            nextHeadshotFx = Time.unscaledTime + 0.22f;
+            DamagePopups.ShowHeadshot(headBone.position + Vector3.up * 0.35f * transform.lossyScale.y);
+            SoundManager.Instance?.PlayHeadshot();
+            if (hitBloodVfx != null) VfxPool.Play(hitBloodVfx, headBone.position, Quaternion.LookRotation(impulse.sqrMagnitude > 0.01f ? impulse : Vector3.forward), 1.5f, 1.6f, false);
+            HitStop.Do(0.05f);
+            GameManager.Instance?.TriggerMediumHaptic();
+        }
 
         // Uchhalta damage number (sirf asal laga hua damage, overkill nahi)
         DamagePopups.ShowDamage(ChestPoint + Vector3.up * 0.55f * transform.lossyScale.y, Mathf.Min(damage, before), IsDead, GetHashCode());
@@ -913,6 +958,8 @@ public class StandardEnemy : HumanoidEnemy
         LevelManager.Instance?.OnEnemyKilled(gameObject);
         GameManager.Instance?.TriggerMediumHaptic();
         SoundManager.Instance?.PlayKillImpact();
+        // Maut ka wazan: pal bhar ka jhatka (hit-stop) - bohat saare ek saath maren to ek hi
+        if (Time.unscaledTime >= nextKillStop) { nextKillStop = Time.unscaledTime + 0.3f; HitStop.Do(0.03f); }
         DamagePopups.ShowKill(ChestPoint + Vector3.up * 0.5f * transform.lossyScale.y, coinReward);
         RaiseDied();
 
@@ -949,8 +996,33 @@ public class StandardEnemy : HumanoidEnemy
             ragdollController.ApplyImpactAtPoint(force, hitPoint, share);
         }
 
-        StartCoroutine(SinkAndDestroy(corpseLifeTime));
+        // Laashon ki had (har laash ragdoll physics = CPU). Zyada hon to sab se purani foran dhans jaye
+        float life = DeviceTier.IsLow ? Mathf.Min(corpseLifeTime, 1.6f) : corpseLifeTime;
+        sinkRoutine = StartCoroutine(SinkAndDestroy(life));
+        Corpses.Add(this);
+        int cap = DeviceTier.IsLow ? 4 : DeviceTier.Current == DeviceTier.Tier.Medium ? 6 : 8;
+        while (Corpses.Count > cap)
+        {
+            var oldest = Corpses[0];
+            Corpses.RemoveAt(0);
+            if (oldest != null && oldest != this) oldest.SinkNow();
+        }
     }
+
+    private static readonly List<StandardEnemy> Corpses = new List<StandardEnemy>();
+    private Coroutine sinkRoutine;
+    private bool sinkingNow;
+
+    /// <summary> Had se zyada laashein: is ko foran zameen mein (physics ka bojh kam) </summary>
+    private void SinkNow()
+    {
+        if (sinkingNow || this == null) return;
+        sinkingNow = true;
+        if (sinkRoutine != null) StopCoroutine(sinkRoutine);
+        sinkRoutine = StartCoroutine(SinkAndDestroy(0f));
+    }
+
+    void OnDestroy() => Corpses.Remove(this);
 
     private static int deathFrame = -1, deathsThisFrame;
 
@@ -973,6 +1045,7 @@ public class StandardEnemy : HumanoidEnemy
     private void SetFlash(bool on)
     {
         if (cachedRenderers == null) return;
+        if (flashBlock == null) flashBlock = new MaterialPropertyBlock(); // hifazat (pool / jaldi hit)
         foreach (var r in cachedRenderers)
         {
             if (r == null) continue;

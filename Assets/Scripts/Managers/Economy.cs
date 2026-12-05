@@ -28,6 +28,7 @@ public static class Economy
     public static bool TrySpend(int amount)
     {
         if (amount <= 0) return true;
+        if (DevSettings.FreeCoins) { Changed(); return true; } // testing: muft
         if (GameManager.Instance == null || !GameManager.Instance.TrySpendCoins(amount)) return false;
         Changed();
         return true;
@@ -41,7 +42,7 @@ public static class Economy
     }
 
     // ---------------- Weapons ----------------
-    public static bool IsOwned(WeaponDataSO w) => w != null && (w.coinPrice <= 0 || PlayerPrefs.GetInt("own_" + w.weaponId, 0) == 1);
+    public static bool IsOwned(WeaponDataSO w) => w != null && (w.coinPrice <= 0 || DevSettings.UnlockAll || PlayerPrefs.GetInt("own_" + w.weaponId, 0) == 1);
 
     public static void SetOwned(WeaponDataSO w)
     {

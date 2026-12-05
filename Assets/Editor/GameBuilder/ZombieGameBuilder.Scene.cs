@@ -17,7 +17,8 @@ public static partial class ZombieGameBuilder
     // Blockade qareeb: zombies jaldi pahunchte hain (pehle 19.5m - game slow lagti thi)
     public const float BlockadeZ = 14.5f;
     // Spawn: blockade ke containers ke PEECHE (camera se chhupa), wahan se side mein chal kar gap se nikalte hain
-    public const float SpawnZ = BlockadeZ + 5.5f;
+    // (User: container ke andar se nikalte lagte the - ab container ki pichli deewar (~z 19) se 3m peeche)
+    public const float SpawnZ = BlockadeZ + 8.5f;
     public const float LaneHalfWidth = 2.4f;
     public const float AlleyZ = 10f; // galiyan blockade se pehle; spawn gali ke andar (x ±13) - nazar nahi aata
     private const float NearPropZ = 13f; // galiyon aur blockade ke beech - phone ki screen ke kinaron par nazar aate hain
@@ -191,10 +192,10 @@ public static partial class ZombieGameBuilder
         var torch = torchGo.AddComponent<Light>();
         torch.type = LightType.Spot;
         torch.color = new Color(1f, 0.95f, 0.85f);
-        torch.intensity = 90f;
+        torch.intensity = 115f; // (zombies dark lagte the)
         torch.range = 50f;
-        torch.spotAngle = 42f;
-        torch.innerSpotAngle = 24f;
+        torch.spotAngle = 50f;
+        torch.innerSpotAngle = 30f;
         torch.shadows = LightShadows.None;
 
         // Baarish (camera ke saath)
@@ -722,8 +723,9 @@ public static partial class ZombieGameBuilder
         float nz = NearPropZ;
 
         // L1: khamosh street - police jersey barriers, thodi aag
-        var l1 = NewEnvB(env, BlkJersey, "Level 1 - Quiet Street", new Color(0.15f, 0.18f, 0.26f), 11f, 46f, new Color(0.48f, 0.53f, 0.74f));
-        Atmos(l1, SkyNight, new Color(0.5f, 0.6f, 0.9f, 0.5f), 0.36f, new Color(0.62f, 0.7f, 0.95f), 1.8f, 1f, false, new Color(0.93f, 0.97f, 1f), 0f, 0f); // thandi chandni, halki baarish
+        // Pehla level = pehli chhaap: roshan chandni, zombies saaf nazar aayein (pehle bohat andhera - user bore hota tha)
+        var l1 = NewEnvB(env, BlkJersey, "Level 1 - Quiet Street", new Color(0.2f, 0.24f, 0.33f), 14f, 55f, new Color(0.64f, 0.68f, 0.88f));
+        Atmos(l1, SkyNight, new Color(0.55f, 0.65f, 0.95f, 0.5f), 0.52f, new Color(0.7f, 0.78f, 1f), 2.5f, 0.45f, false, new Color(0.97f, 1f, 1.04f), 6f, 8f); // roshan chandni, halki boondabandi
         AddFireBarrel(l1, new Vector3(-3.7f, 0f, nz));
         AddFireBarrel(l1, new Vector3(5.5f, 0f, 28f));
         Place(FPS + "Crate Boxes.prefab", l1, new Vector3(-6.4f, 0f, 29f), 25f, 1.1f);
@@ -736,14 +738,15 @@ public static partial class ZombieGameBuilder
         Atmos(l2, SkySunset, new Color(0.95f, 0.55f, 0.4f, 0.5f), 0.3f, new Color(1f, 0.66f, 0.42f), 2f, 0f, false, new Color(1f, 0.88f, 0.76f), -5f, 6f, 60f, 20f); // dhuein wali jalti shaam
         AddBurningCar(l2, new Vector3(6.6f, 0f, 28f), -160f);
         AddExplosiveCar(l2, 1, 12.6f, 82f); // shoot karo: gaadi phat kar gap ke zombies uda deti hai
-        Place(FPS + "Tyre.prefab", l2, new Vector3(-3.8f, 0f, nz - 0.3f), 30f, 0.45f);
+        Place(FPS + "Tyre.prefab", l2, new Vector3(-4.2f, 0f, nz - 1.9f), 30f, 0.45f); // cement block ke saamne (andar nahi)
         AddBarrel(l2, barrelPrefab, new Vector3(2.2f, 0f, 12.1f));
         AddBarrel(l2, barrelPrefab, new Vector3(-2.2f, 0f, 7.6f));
         AddBarrel(l2, barrelPrefab, new Vector3(2.2f, 0f, 6f));
 
         // L3: construction site - light tower, floodlight, crates
-        var l3 = NewEnvB(env, BlkConstruction, "Level 3 - Construction Site", new Color(0.17f, 0.16f, 0.13f), 10f, 44f, new Color(0.55f, 0.52f, 0.45f));
-        Atmos(l3, SkyMoon, new Color(0.7f, 0.74f, 0.8f, 0.5f), 0.3f, new Color(0.85f, 0.85f, 0.8f), 1.4f, 0.4f, false, new Color(0.95f, 0.95f, 0.92f), -22f, 10f); // dhundli boondabandi - kutton ki raat
+        // (User: L3 bohat andhera) - roshan chandni, door tak nazar, rang kam phheeka
+        var l3 = NewEnvB(env, BlkConstruction, "Level 3 - Construction Site", new Color(0.24f, 0.23f, 0.2f), 13f, 52f, new Color(0.7f, 0.67f, 0.6f));
+        Atmos(l3, SkyMoon, new Color(0.78f, 0.82f, 0.88f, 0.5f), 0.46f, new Color(0.95f, 0.93f, 0.86f), 2.3f, 0.3f, false, new Color(1f, 0.99f, 0.95f), -8f, 8f); // roshan, halki boondabandi
         var tower = Place(FPS + "Lights Gen.prefab", l3, new Vector3(-6.6f, 0f, 27f), 20f, 6.5f);
         if (tower != null) AddPointLight(l3, new Vector3(-5.8f, 5.8f, 26.5f), new Color(1f, 0.93f, 0.8f), 9f, 20f, null);
         var flood = Place(FPS + "FL Stand Leg low5.prefab", l3, new Vector3(3.9f, 0f, nz), -30f, 3.2f);
@@ -921,8 +924,8 @@ public static partial class ZombieGameBuilder
                 break;
             case Breakable.Kind.Concrete:
                 // Bhaari pathar: dabi hui thump + darar (THUD_Bright khokhla / thermocol jaisa lagta tha)
-                Set(br, "hitSounds", ClipsStartingWith(B, "BREAK_Crack").Concat(ClipsStartingWith("Assets/Audio/Game/Weapons/Pro", "THUD_Dark")).ToArray());
-                Set(br, "breakSounds", ClipsStartingWith(B, "DEMOLISH_Short").Concat(ClipsStartingWith("Assets/Audio/Game/Cinematic", "THUD_Deep")).ToArray());
+                Set(br, "hitSounds", ClipsStartingWith("Assets/Audio/Game/ProKill/Stone", "STONE_Hit").Concat(ClipsStartingWith("Assets/Audio/Game/ProKill/Stone", "STONE_Rock")).ToArray());
+                Set(br, "breakSounds", ClipsStartingWith("Assets/Audio/Game/ProKill/Stone", "STONE_Slam").Concat(ClipsStartingWith("Assets/Audio/Game/ProKill/Stone", "STONE_Debris")).Concat(ClipsStartingWith(B, "DEMOLISH_Short")).ToArray());
                 Set(br, "breakVfx", Vfx("VFX_ImpactStone"));
                 break;
             case Breakable.Kind.Rubber:
@@ -992,10 +995,13 @@ public static partial class ZombieGameBuilder
                     PlaceAcross(cB, wall, inner + side * 0.1f, side, BlockadeZ + 3.4f, 2.7f); // spawn cover
                     break;
                 case BlkBurningCars: // jalti gaadiyan + concrete barriers
-                    AddBurntCar(wall, new Vector3(side * 3.6f, 0f, BlockadeZ), side * 70f, true);
-                    PlaceAcross(FPS + "Barrier Big.prefab", wall, inner, side, BlockadeZ - 0.6f, 1.1f);
-                    PlaceAcross(FPS + "Barrier Big.prefab", wall, side * 5.6f, side, BlockadeZ + 0.3f, 1.1f);
-                    PlaceAcross(side < 0 ? cA : cB, wall, inner + side * 0.1f, side, BlockadeZ + 2.7f, 2.7f); // spawn cover
+                    // Naap kar (pehle cement block gaadi ke ANDAR tha, gaadi gap aur container mein ghusi thi):
+                    // gaadi seedhi side mein x 2.5..7.3 z 13.8..16.4, container peeche z 16.5..19.1,
+                    // left cement block gaadi ke SAAMNE z 12.5..13.7 (right par shoot wali gaadi khari hai)
+                    AddBurntCar(wall, new Vector3(side * 4.9f, 0f, BlockadeZ + 0.6f), side * 85f, true);
+                    if (side < 0) PlaceAcross(FPS + "Barrier Big.prefab", wall, side * 2.4f, side, BlockadeZ - 1.4f, 1.1f);
+                    PlaceAcross(FPS + "Barrier Big.prefab", wall, side * 7.6f, side, BlockadeZ + 0.3f, 1.1f);
+                    PlaceAcross(side < 0 ? cA : cB, wall, inner + side * 0.1f, side, BlockadeZ + 3.3f, 2.7f); // spawn cover
                     break;
                 case BlkConstruction: // construction site: container office, lakdi ke crates, tyres
                     if (side < 0)
@@ -1215,7 +1221,7 @@ public static partial class ZombieGameBuilder
         Set(e, "fogStart", fogStart);
         Set(e, "fogEnd", fogEnd);
         Set(e, "ambientSky", ambientSky);
-        Set(e, "ambientEquator", ambientSky * 0.65f);
+        Set(e, "ambientEquator", ambientSky * 0.78f); // zameen/zombies ke neeche wala hissa kam kaala (pehle 0.65)
         Set(e, "mainLight", builtMoon);
         Set(e, "rain", builtRain);
         Set(e, "skybox", AssetDatabase.LoadAssetAtPath<Material>(SkyNight));
@@ -1422,6 +1428,11 @@ public static partial class ZombieGameBuilder
         gmGo.transform.SetParent(managers);
         var gm = gmGo.AddComponent<GameManager>();
         gm.weaponController = wc;
+        // Testing checks ka asset (pehle se ho to wahi - user ki settings scene dobara banne par bhi rahein)
+        const string devPath = GameRoot + "/Data/DevSettings.asset";
+        var dev = AssetDatabase.LoadAssetAtPath<DevSettings>(devPath);
+        if (dev == null) { dev = ScriptableObject.CreateInstance<DevSettings>(); AssetDatabase.CreateAsset(dev, devPath); AssetDatabase.SaveAssets(); }
+        Set(gm, "devSettings", dev);
 
         var lmGo = new GameObject("LevelManager");
         lmGo.transform.SetParent(managers);
@@ -1463,14 +1474,25 @@ public static partial class ZombieGameBuilder
         Set(sm, "knifeSpawnSound", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Spawn.wav"));
         Set(sm, "knifeHitSound", AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/hitImpactSound.mp3"));
         Set(sm, "killImpactSounds", ClipsStartingWith("Assets/Audio/Game/Weapons/Pro", "THUD_"));
-        Set(sm, "buttonClickSound", ClipsStartingWith("Assets/Audio/Game/UI", "UI_Click_Tap_01").FirstOrDefault());
-        Set(sm, "panelOpenSound", ClipsStartingWith("Assets/Audio/Game/UI", "UI_Animate_Zap_Swoosh").FirstOrDefault());
+        // ASMR tah (Pro Sound Collection - user ke purchased assets)
+        const string PK = "Assets/Audio/Game/ProKill";
+        Set(sm, "fleshHitSounds", ClipsStartingWith(PK + "/Flesh", "FLESH_"));
+        Set(sm, "bladeStabSounds", ClipsStartingWith(PK + "/Knife", "KNIFE_Stab"));
+        Set(sm, "killCrunchSounds", ClipsStartingWith(PK + "/Flesh", "FLESH_WetPunch"));
+        Set(sm, "headshotSounds", ClipsStartingWith(PK + "/Flesh", "KILL_Heavy").Concat(ClipsStartingWith(PK + "/Knife", "BLADE_Heavy")).ToArray());
+        Set(sm, "throwWhooshSounds", ClipsStartingWith(PK + "/Whoosh", "WHOOSH_"));
+        Set(sm, "comboCallout", ClipsStartingWith(PK + "/Voice", "ANNOUNCER_Dominating").FirstOrDefault());
+        Set(sm, "buttonClickSound", ClipsStartingWith("Assets/Audio/Game/ProKill/UI", "UI_Switch_Click_19").FirstOrDefault()); // mechanical khatak (purana tap)
+        Set(sm, "panelOpenSound", ClipsStartingWith("Assets/Audio/Game/ProKill/UI", "UI_Socket_Slide").FirstOrDefault()); // dhaat ki slide
         Set(sm, "coinSound", null);
-        Set(sm, "unlockSound", ClipsStartingWith("Assets/Audio/Game/UI", "UI_Beep_Double_Clean_Up").FirstOrDefault());
-        Set(sm, "levelWinSound", ClipsStartingWith("Assets/Audio/Game/UI", "MUSIC_EFFECT_Platform_Positive").FirstOrDefault());
+        Set(sm, "unlockSound", ClipsStartingWith("Assets/Audio/Game/ProKill/UI", "UI_Lever_Clack").FirstOrDefault()); // "too too" double beep ki jagah dhaat ki clack
+        // Jeet: Pro collection ki chime + inaam jingle (purani platform wali awaaz user ko pasand nahi)
+        Set(sm, "levelWinSound", Clip("sfx_stinger_middle_high_05")); // horror stinger (chime game se match nahi karti thi)
+        Set(sm, "levelWinLayer", ClipsStartingWith("Assets/Audio/Game/Cinematic", "THUD_Deep").FirstOrDefault());
+        Set(sm, "waveClearedSound", ClipsStartingWith("Assets/Audio/Game/Cinematic", "THUD_Dark").FirstOrDefault());
         Set(sm, "levelFailSound", ClipsStartingWith("Assets/Audio/Game/UI", "MUSIC_EFFECT_Orchestral_Battle_Negative").FirstOrDefault());
         Set(sm, "waveStartSound", Clip("sfx_stinger_low_middle_01"));
-        Set(sm, "finalWaveSound", ClipsStartingWith("Assets/Audio/Game/Zombies", "Zombie_Roar").FirstOrDefault());
+        Set(sm, "finalWaveSound", ClipsStartingWith("Assets/Audio/Game/ProKill/Wave", "WAVE_Horn").FirstOrDefault()); // HUGE WAVE: jung ka singh
         Set(sm, "menuMusic", Clip("Background Ambient"));
         Set(sm, "gameplayMusic", Clip("Background Ambient"));
         Set(sm, "bossMusic", Clip("sfx_hell_soundscape_low_only_01"));

@@ -3985,7 +3985,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54aff239772c84e4b9a71e5bc199c920, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StandardEnemy
-  maxHealth: 60
+  maxHealth: 95
   coinReward: 3
   minX: -3.5
   maxX: 3.5
@@ -3993,10 +3993,11 @@ MonoBehaviour:
   _damagePerHit: 35
   baseMoveSpeed: 3.5
   moveAnimations:
-  - Sprint3
-  - Sprint5
+  - Sprint1
+  - Sprint2
+  - Sprint4
   useRootMotion: 1
-  animSpeedRange: {x: 1.05, y: 1.15}
+  animSpeedRange: {x: 0.95, y: 1.02}
   swayAmplitude: 0.25
   swayFrequency: 0.6
   lurchAmount: 0.3
@@ -4004,8 +4005,9 @@ MonoBehaviour:
   chaseChance: 0
   chaseSpeed: 2.6
   chaseAnimations:
-  - Sprint3
-  - Sprint5
+  - Sprint1
+  - Sprint2
+  - Sprint4
   convergeStrength: 0.5
   separationRadius: 0.8
   separationStrength: 1.4
@@ -4031,7 +4033,7 @@ MonoBehaviour:
     knockbackDistance: 0.51
     knockbackDuration: 0.22
     recoveryDelay: 0.18
-  hitReactionChance: 0.4
+  hitReactionChance: 0.35
   walkHitPrefix: WalkHit
   runHitPrefix: RunHit
   rootHitDuration: 1.1
@@ -4058,6 +4060,21 @@ MonoBehaviour:
   standUpState: 
   standUpDuration: 1.4
   standUpMoveStates: []
+  loopAttackAnimation: 0
+  lungeState: 
+  lungeTriggerDistance: 3.2
+  lungeSpeed: 9
+  lungeDuration: 0.42
+  lungeImpactDamage: 4
+  lungeSounds: []
+  prowlState: 
+  prowlChance: 0
+  prowlZone: {x: 7, y: 13}
+  prowlDuration: {x: 0.6, y: 1.1}
+  zigzagAmplitude: 0
+  zigzagFrequency: 1.3
+  avoidLookAhead: 3.2
+  rootLurch: 0.18
   hitSounds:
   - {fileID: 8300000, guid: 0d1641e4d4d9d91478c26baf21a21456, type: 3}
   - {fileID: 8300000, guid: eed262d9f7c878e44a16acba2a0ab5d2, type: 3}
@@ -4074,6 +4091,11 @@ MonoBehaviour:
   - {fileID: 8300000, guid: e5f10c7460df0cb4bb4392f45aa24f1b, type: 3}
   - {fileID: 8300000, guid: 167092add2177f6498a5cff17d1acc1f, type: 3}
   - {fileID: 8300000, guid: 27793cafcd56b2f4b8fe68cf60ea093f, type: 3}
+  - {fileID: 8300000, guid: e7319218df907e04893e2dd560bd14c4, type: 3}
+  - {fileID: 8300000, guid: 920050617ddfec74fb3fb8bb3157db24, type: 3}
+  - {fileID: 8300000, guid: 0284eb33347b00e4f87d6198030db75f, type: 3}
+  - {fileID: 8300000, guid: 560cb0d6e8d697f4c945f5cedb26a076, type: 3}
+  - {fileID: 8300000, guid: 30f124822e6721a4faf0fce9c71d2a10, type: 3}
   deathSounds:
   - {fileID: 8300000, guid: 4bef500d9683f4f43adbf83becdec50e, type: 3}
   - {fileID: 8300000, guid: 1e62689c6c482514086531bb1c3fab88, type: 3}

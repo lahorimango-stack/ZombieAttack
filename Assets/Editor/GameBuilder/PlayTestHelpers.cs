@@ -24,6 +24,35 @@ public static class PlayTestHelpers
         UIManager.Instance?.OnWeaponButtonClicked();
     }
 
+    /// <summary> Armory mein doosre card (axe) ka BUY dabao - coins kam hon to shop khulna chahiye </summary>
+    public static string TryBuySecondCard()
+    {
+        var ui = UIManager.Instance;
+        var cards = (System.Collections.IList)typeof(UIManager).GetField("weaponCards", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(ui);
+        var card = cards[1] as WeaponCardUI;
+        typeof(UIManager).GetMethod("OnWeaponCardAction", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(ui, new object[] { card });
+        var shop = (GameObject)typeof(UIManager).GetField("shopPanel", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(ui);
+        string s = $"coins={Economy.Coins} shopOpen={shop.activeSelf} owned={Economy.IsOwned(card.Weapon)}";
+        Debug.Log("[Buy] " + s);
+        return s;
+    }
+
+    /// <summary> Field par kaun kaun si shaklein hain (mix dekhne ke liye) </summary>
+    public static string ActiveNames()
+    {
+        var s = string.Join(", ", StandardEnemy.Active.Where(e => e != null).Select(e => e.name.Replace("(Clone)", "").Trim())
+            .GroupBy(n => n).Select(g => $"{g.Key}x{g.Count()}"));
+        Debug.Log("[Mix] " + s);
+        return s;
+    }
+
+    public static string SeenEnemies() => string.Join(" ", new[] { "Crawler", "Sprinter", "Bomber", "Brute" }.Select(k => $"{k}={PlayerPrefs.GetInt("seen_" + k, 0)}"));
+
+    public static void ResetSeenEnemies()
+    {
+        foreach (var k in new[] { "Crawler", "Sprinter", "Bomber", "Brute" }) PlayerPrefs.DeleteKey("seen_" + k);
+    }
+
     public static void ResetProgress()
     {
         PlayerPrefs.DeleteAll();
@@ -211,6 +240,57 @@ public static class PlayTestHelpers
         string s = $"{b.name} moved={(b.transform.position - p0).magnitude:0.000} rot={Quaternion.Angle(r0, b.transform.rotation):0.0} debris={debris} rbOnBlock={(b.GetComponent<Rigidbody>() != null)}";
         Debug.Log("[Concrete] " + s);
         return s;
+    }
+
+    /// <summary> Env scene ke blockade/gaadi ki bounds (overlap dhoondne ke liye) </summary>
+    public static string DumpEnvBounds()
+    {
+        string path = "Assets/Scenes/Environments/Env_02.unity";
+        var s = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(path, UnityEditor.SceneManagement.OpenSceneMode.Additive);
+        var sb = new System.Text.StringBuilder();
+        foreach (var root in s.GetRootGameObjects())
+        {
+            var list = root.transform.Cast<Transform>().ToList();
+            var wall = root.transform.Find("Front Blockade");
+            if (wall != null) list.AddRange(wall.Cast<Transform>());
+            foreach (Transform t in list)
+            {
+                var rs = t.GetComponentsInChildren<Renderer>().Where(r => !(r is ParticleSystemRenderer)).ToArray();
+                if (rs.Length == 0) continue;
+                Bounds b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                sb.AppendLine($"{t.name} x[{b.min.x:0.0},{b.max.x:0.0}] z[{b.min.z:0.0},{b.max.z:0.0}] y{b.max.y:0.0}");
+            }
+        }
+        UnityEditor.SceneManagement.EditorSceneManager.CloseScene(s, true);
+        Debug.Log("[Bounds]\n" + sb);
+        return sb.ToString();
+    }
+
+    /// <summary> Qareeb ke zombie ke sar par hit (headshot) aur pet par hit - damage ka farq </summary>
+    public static string HeadshotTest()
+    {
+        var list = StandardEnemy.Active.Where(e => e != null && !e.IsDead).OrderBy(e => e.transform.position.z).Take(2).ToList();
+        if (list.Count < 2) return "need 2 zombies";
+        var a = list[0].GetComponentInChildren<Animator>();
+        Vector3 head = a != null && a.isHuman ? a.GetBoneTransform(HumanBodyBones.Head).position : list[0].transform.position + Vector3.up * 1.6f;
+        float h0 = list[0].Health; list[0].TakeDamage(10f, head, Vector3.forward * 5f);
+        float h1 = list[1].Health; list[1].TakeDamage(10f, list[1].transform.position + Vector3.up * 0.9f, Vector3.forward * 5f);
+        string s = $"head dmg={h0 - list[0].Health:0} body dmg={h1 - list[1].Health:0}";
+        Debug.Log("[Headshot] " + s);
+        return s;
+    }
+
+    /// <summary> Pool se aaye zombie mein Awake chala ya nahi </summary>
+    public static string ZombieInitCheck()
+    {
+        var sb = new System.Text.StringBuilder();
+        var fb = typeof(StandardEnemy).GetField("flashBlock", BindingFlags.NonPublic | BindingFlags.Instance);
+        var cr = typeof(StandardEnemy).GetField("cachedRenderers", BindingFlags.NonPublic | BindingFlags.Instance);
+        var au = typeof(HumanoidEnemy).GetField("audioSource", BindingFlags.NonPublic | BindingFlags.Instance);
+        foreach (var e in StandardEnemy.Active.Take(6))
+            sb.Append($"{e.name}: fb={(fb.GetValue(e) != null)} rend={(cr.GetValue(e) as Renderer[])?.Length} audio={(au.GetValue(e) != null)} parent={(e.transform.parent ? e.transform.parent.name : "-")} | ");
+        Debug.Log("[Init] " + sb);
+        return sb.ToString();
     }
 
     public static void JumpToLevel12() => JumpTo(12);

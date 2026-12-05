@@ -31,13 +31,15 @@ MonoBehaviour:
   spinAxis: {x: 0, y: 1, z: 0}
   spinSpeed: 1800
   useVisualEulers: 1
-  drawnVisualEuler: {x: 0, y: 0, z: 0}
+  drawnVisualEuler: {x: 18, y: 0, z: 0}
+  drawnSpinSpeed: 540
   flightVisualEuler: {x: 90, y: 0, z: 0}
   alignToVelocity: 0
   lifeTime: 2.6
   stickOnHit: 0
   stuckVisualEuler: {x: 0, y: 0, z: 0}
   stuckDepth: 0.08
+  stuckScale: 0.6
   hitRadius: 0.3
   damage: 55
   pierceCount: 0
@@ -68,7 +70,7 @@ MonoBehaviour:
   fireZoneVfx: {fileID: 0}
   minRange: 6
   maxRange: 22
-  spawnVfx: {fileID: 0}
+  spawnVfx: {fileID: 6252713017724115476, guid: dc108d079515e0c45974222efb5d022f, type: 3}
   hitVfx: {fileID: 6252713017724115476, guid: dc108d079515e0c45974222efb5d022f, type: 3}
   hitVfxOnEnemies: 0
   explosionVfx: {fileID: 0}
@@ -76,12 +78,11 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 28bbfd8b98f49814ea44d01037e341cd, type: 3}
   - {fileID: 8300000, guid: da1cc02d137cd1c4b8f3e238c46ec4ed, type: 3}
   spawnSounds:
-  - {fileID: 8300000, guid: f7bebb03737ea374aa03ed1ddebff4e9, type: 3}
-  - {fileID: 8300000, guid: 2fa56ade5cfed39409eb58da8fbc875f, type: 3}
-  - {fileID: 8300000, guid: e6991dc3800c2414084f32faeec79d67, type: 3}
-  - {fileID: 8300000, guid: 90aae7de3047c96409c382b68b1ac242, type: 3}
-  spawnPitch: 1.15
-  spawnVolume: 0.5
+  - {fileID: 8300000, guid: 94d8db37e3036cc49bc6a9a678f5143d, type: 3}
+  - {fileID: 8300000, guid: af8f4f0a50f6d60479756d98f98bcf8c, type: 3}
+  - {fileID: 8300000, guid: 3bc71a5522bad974eb4103f8b5b258cf, type: 3}
+  spawnPitch: 1.25
+  spawnVolume: 0.42
   launchSounds:
   - {fileID: 8300000, guid: 641482022e65d08458cfc46d0da318cd, type: 3}
   - {fileID: 8300000, guid: d0d42bc8c98476646a7b88be93b1948f, type: 3}

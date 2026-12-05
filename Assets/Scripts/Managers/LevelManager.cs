@@ -198,6 +198,7 @@ public class LevelManager : MonoBehaviour
         // Armor upgrade: player ki health zyada
         Barricade.Instance?.ResetHealth(currentActiveLevelData.barricadeHealth * Economy.ArmorMultiplier);
         ApplyEnvironment(actualResourceLevelNumber);
+        BuildMixPools(currentActiveLevelData);
         PrewarmLevelEnemies(currentActiveLevelData);
         GameManager.Instance?.WeaponController?.ClearPendingWeapons();
 
@@ -250,10 +251,13 @@ public class LevelManager : MonoBehaviour
             if (wave.showBanner)
             {
                 bool isFinal = w == waveCount - 1 && waveCount > 1;
+                bool boss = currentActiveLevelData.isBossLevel && isFinal;
                 if (w == 0)
                     UIManager.Instance?.ShowLevelIntro(currentActiveLevelData.levelName, currentActiveLevelData.levelSubtitle, false);
+                else if (isFinal && !boss)
+                    UIManager.Instance?.ShowWaveBanner(w + 1, waveCount, true, false, "HUGE WAVE INCOMING!", "Hold the line!");
                 else
-                    UIManager.Instance?.ShowWaveBanner(w + 1, waveCount, isFinal, currentActiveLevelData.isBossLevel && isFinal);
+                    UIManager.Instance?.ShowWaveBanner(w + 1, waveCount, isFinal, boss);
                 SoundManager.Instance?.PlayWaveStart(isFinal);
             }
 
@@ -270,15 +274,29 @@ public class LevelManager : MonoBehaviour
             yield return new WaitUntil(() => runningPackSpawners <= 0 || CurrentState != GameState.Playing);
             waveSpawnDone = true;
 
-            // Wave Trigger Percentage Check (e.g. 75% enemies dead)
-            int requiredKillsToTriggerNextWave = Mathf.CeilToInt(currentWaveTotalEnemies * wave.waveClearPercentage);
+            // Wave ka SAAF ikhtitaam: pehle 65% marte hi agli wave aa jati thi (waves ghul jati thin, jeet ka
+            // lamha nahi). Ab zyada se zyada 1-2 bache hon (waveClearPercentage jitne) to wave khatam
+            int allowLeft = Mathf.Clamp(Mathf.RoundToInt(currentWaveTotalEnemies * (1f - wave.waveClearPercentage)), 0, 2);
+            int requiredKillsToTriggerNextWave = Mathf.Max(1, currentWaveTotalEnemies - allowLeft);
 
             yield return new WaitUntil(() =>
                 currentWaveKilledEnemies >= requiredKillsToTriggerNextWave ||
                 CurrentState != GameState.Playing
             );
+            if (CurrentState != GameState.Playing) yield break;
 
-            Debug.Log($"<color=cyan>[WAVE THRESHOLD REACHED]</color> Wave {w + 1} Cleared {wave.waveClearPercentage * 100}%!");
+            // Aakhri wave ke ilawa: "WAVE CLEARED!" + inaam + chhota waqfa (saans + agli wave ka intezar)
+            if (w < waveCount - 1)
+            {
+                int bonus = 10 + w * 10;
+                CoinsEarnedThisLevel += bonus;
+                GameManager.Instance?.AddCoins(bonus);
+                UIManager.Instance?.ShowWaveBanner(w + 1, waveCount, false, false, $"WAVE {w + 1} CLEARED!", $"+{bonus} COINS");
+                SoundManager.Instance?.PlayWaveCleared();
+                yield return WaitEnemyTime(1.4f);
+            }
+
+            Debug.Log($"<color=cyan>[WAVE CLEARED]</color> Wave {w + 1}");
         }
     }
 
@@ -302,8 +320,11 @@ public class LevelManager : MonoBehaviour
             if (CurrentState != GameState.Playing) break;
 
             // Kahan se aaye: saamne ya left/right gali
-            int side = PickSide(pack.spawnFrom, i); // 0 = front, -1 = left, 1 = right
-            Transform alley = side < 0 ? leftAlleySpawn : (side > 0 ? rightAlleySpawn : null);
+            // (User: zombies screen ke bilkul paas - L5 mein fuel drums ke peeche se - achanak nikalte the) Galiyan
+            // camera se sirf ~10m door hain. Ab SAB zombies blockade ke containers ke peeche (~23m) se aate hain -
+            // dikhai dene se pehle door se chal kar aate hain, player ko waqt milta hai
+            int side = 0;
+            Transform alley = null;
 
             Vector3 spawnPos;
             Quaternion spawnRot;
@@ -334,13 +355,14 @@ public class LevelManager : MonoBehaviour
                 if (enemyScript is StandardEnemy se)
                 {
                     if (se.IsBoss) UIManager.Instance?.ShowBossBar(se, se.BossTitle);
-                    se.ApplySpeedMultiplier(currentActiveLevelData.enemySpeedMultiplier);
+                    // Har zombie ki apni raftaar (±8%) - qadam ek saath na padein, jhund zinda lage
+                    se.ApplySpeedMultiplier(currentActiveLevelData.enemySpeedMultiplier * Random.Range(0.92f, 1.08f));
                     se.SetGap(blockadeZ, blockadeGapHalfWidth);
                     if (alley != null)
                     {
-                        // Gali se nikalne wale daud kar lane mein aate hain (game slow na ho)
+                        // Gali se CHAL kar nikalte hain (pehle daud kar - camera ke qareeb achanak saamne aa jate
+                        // the, player ko sambhalne ka waqt nahi milta tha)
                         se.BeginSideEntry(Random.Range(minX * 0.6f, maxX * 0.6f));
-                        se.Hurry();
                     }
                     else
                     {
@@ -352,6 +374,7 @@ public class LevelManager : MonoBehaviour
             }
 
             activeSpawnedEnemies.Add(enemyObj);
+            AnnounceNewEnemy(enemyObj);
 
             float wait = pack.spawnInterval > 0f ? pack.spawnInterval : enemySpawnStaggerTime;
             if (wait > 0)
@@ -361,6 +384,28 @@ public class LevelManager : MonoBehaviour
         }
 
         runningPackSpawners--;
+    }
+
+    // Nayi kism ka zombie pehli dafa: banner + tip (game level ba level khulta lage). Har kism sirf ek dafa.
+    private static readonly Dictionary<string, (string title, string tip)> NewEnemyIntro = new Dictionary<string, (string, string)>
+    {
+        { "Crawler", ("NEW: CRAWLER", "Crawls low - aim down!") },
+        { "Sprinter", ("NEW: SPRINTER", "Very fast - hit it early!") },
+        { "Bomber", ("NEW: BLOATER", "Explodes - kill it far away!") },
+        { "Brute", ("NEW: BRUTE", "Huge and tough - focus fire!") },
+    };
+
+    private void AnnounceNewEnemy(GameObject enemyObj)
+    {
+        if (enemyObj == null) return;
+        string n = enemyObj.name.Replace("(Clone)", "").Trim();
+        string[] parts = n.Split('_');             // Zombie_Brute_2 -> Brute
+        if (parts.Length < 2 || !NewEnemyIntro.TryGetValue(parts[1], out var intro)) return;
+        string key = "seen_" + parts[1];
+        if (PlayerPrefs.GetInt(key, 0) == 1) return;
+        PlayerPrefs.SetInt(key, 1);
+        UIManager.Instance?.ShowWaveBanner(0, 0, true, false, intro.title, intro.tip, 2.3f); // parhne ka waqt
+        SoundManager.Instance?.PlayWaveStart(false);
     }
 
     /// <summary> Zombie-time mein intezar: weapon draw (slow-mo) ke dauran naye zombies bhi dheere aayen </summary>
@@ -374,14 +419,55 @@ public class LevelManager : MonoBehaviour
         }
     }
 
-    /// <summary> Ek hi type ki alag alag shakal (horde ek jaisa na lage) </summary>
-    private static GameObject PickVariant(LevelDataSO.EnemyPackConfig pack)
+    // (User: ek hi shakal/chaal ke bohot saare ek saath) - level ke zombies "dheeme" (walker/walkerF) aur "tez"
+    // (runner/sprinter) groups mein: har spawn apne group mein se alag shakal, pichhli wali dobara nahi
+    private readonly Dictionary<string, List<GameObject>> mixPools = new Dictionary<string, List<GameObject>>();
+    private readonly Dictionary<string, GameObject> lastPicked = new Dictionary<string, GameObject>();
+
+    private static string MixGroup(GameObject prefab)
     {
-        int count = pack.variantPrefabs != null ? pack.variantPrefabs.Count : 0;
-        int pick = Random.Range(0, count + 1);
-        if (pick == 0) return pack.enemyPrefab;
-        GameObject v = pack.variantPrefabs[pick - 1];
-        return v != null ? v : pack.enemyPrefab;
+        string n = prefab != null ? prefab.name : "";
+        if (n.StartsWith("Zombie_Walker")) return "slow";
+        if (n.StartsWith("Zombie_Runner") || n.StartsWith("Zombie_Sprinter")) return "fast";
+        return null; // crawler, bomber, brute, boss - apni hi kism
+    }
+
+    private void BuildMixPools(LevelDataSO data)
+    {
+        mixPools.Clear(); lastPicked.Clear();
+        foreach (var wave in data.waves)
+            foreach (var pack in wave.enemyPacks)
+            {
+                AddToPool(pack.enemyPrefab);
+                if (pack.variantPrefabs != null) foreach (var v in pack.variantPrefabs) AddToPool(v);
+            }
+
+        void AddToPool(GameObject p)
+        {
+            string g = MixGroup(p);
+            if (g == null || p == null) return;
+            if (!mixPools.TryGetValue(g, out var list)) { list = new List<GameObject>(); mixPools[g] = list; }
+            if (!list.Contains(p)) list.Add(p);
+        }
+    }
+
+    /// <summary> Shakal chuno: group mein se (pichhli wali chhor kar), warna pack ki apni shaklein </summary>
+    private GameObject PickVariant(LevelDataSO.EnemyPackConfig pack)
+    {
+        string g = MixGroup(pack.enemyPrefab);
+        List<GameObject> pool = null;
+        if (g != null) mixPools.TryGetValue(g, out pool);
+        if (pool == null || pool.Count == 0)
+        {
+            pool = new List<GameObject> { pack.enemyPrefab };
+            if (pack.variantPrefabs != null) foreach (var v in pack.variantPrefabs) if (v != null) pool.Add(v);
+            g = pack.enemyPrefab != null ? pack.enemyPrefab.name : "?";
+        }
+        lastPicked.TryGetValue(g, out var last);
+        GameObject pick = pool[Random.Range(0, pool.Count)];
+        if (pool.Count > 1 && pick == last) pick = pool[(pool.IndexOf(pick) + 1 + Random.Range(0, pool.Count - 1)) % pool.Count];
+        lastPicked[g] = pick;
+        return pick != null ? pick : pack.enemyPrefab;
     }
 
     private float directorTimer;
@@ -396,6 +482,7 @@ public class LevelManager : MonoBehaviour
         directorTimer = directorInterval;
         RunDirector();
         StandUpLastCrawlers();
+        LastEnemyRuns();
         UpdateKillCamArming();
     }
 
@@ -436,6 +523,15 @@ public class LevelManager : MonoBehaviour
         for (int i = 0; i < list.Count; i++)
             if (list[i] != null && !list[i].IsDead) alive++;
         return alive;
+    }
+
+    /// <summary> Level mein sirf ek zombie bacha: woh daud kar aaye (aakhri kill jaldi aur dramatic) </summary>
+    private void LastEnemyRuns()
+    {
+        if (totalAliveEnemiesCount != 1) return;
+        var list = StandardEnemy.Active;
+        for (int i = 0; i < list.Count; i++)
+            if (list[i] != null && !list[i].IsDead) list[i].RunToPlayer();
     }
 
     /// <summary>
@@ -482,12 +578,13 @@ public class LevelManager : MonoBehaviour
             else if (!se.IsHurried) hiddenEnemies.Add(se);
         }
 
-        int need = minVisibleEnemies - visible;
+        // Sirf jab screen bilkul khaali ho, aur ek hi ko jaldi bulao (pehle 2-3 chhupe zombies ek saath daud kar
+        // achanak saamne aa jate the - player ko waqt nahi milta tha)
+        int need = Mathf.Min(1, minVisibleEnemies) - visible;
         if (need <= 0 || hiddenEnemies.Count == 0) return;
 
         hiddenEnemies.Sort((a, b) => a.transform.position.z.CompareTo(b.transform.position.z));
-        for (int i = 0; i < Mathf.Min(need + 1, hiddenEnemies.Count); i++)
-            hiddenEnemies[i].Hurry();
+        hiddenEnemies[0].Hurry();
     }
 
     private int PickSide(LevelDataSO.SpawnSide from, int index)
@@ -534,6 +631,16 @@ public class LevelManager : MonoBehaviour
         foreach (var kv in counts) SpawnPool.Prewarm(kv.Key, Mathf.Min(kv.Value, cap));
 
         void Add(GameObject p, int n) { counts.TryGetValue(p, out int c); counts[p] = c + n; }
+    }
+
+    private void PreloadNextEnvironment()
+    {
+        if (streamer == null || levels.Count == 0) return;
+        int next = PlayerPrefs.GetInt("PlayerActualLevel", 1);
+        if (next < 1 || next > levels.Count) return; // aakhri ke baad random - jab chune tab load
+        var nd = levels[next - 1];
+        if (nd == null || string.IsNullOrEmpty(nd.environmentScene)) return;
+        streamer.Request(nd.environmentScene, env => { if (env != null) env.Apply(); });
     }
 
     /// <summary>
@@ -642,6 +749,9 @@ public class LevelManager : MonoBehaviour
             SoundManager.Instance?.PlayLevelWin();
             yield return new WaitForSecondsRealtime(resultPanelDelay * 0.5f);
         }
+
+        // Agle level ka mahaul ABHI se (jeet ki screen ke peeche) load - "Next" dabane par intezar nahi
+        PreloadNextEnvironment();
 
         WeaponDataSO unlocked = GameManager.Instance != null && GameManager.Instance.WeaponController != null
             ? GameManager.Instance.WeaponController.GetWeaponUnlockedAfterLevel(completedLevel)

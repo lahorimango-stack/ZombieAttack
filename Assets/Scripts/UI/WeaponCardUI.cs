@@ -96,21 +96,36 @@ public class WeaponCardUI : MonoBehaviour
         if (actionButton != null)
         {
             actionButton.gameObject.SetActive(visible);
+            // HAR CARD PAR SIRF EK KAAM (pehle select/upgrade/buy ek saath - user ko uljhan):
+            //   nahi kharida -> BUY,  kharida magar haath mein nahi -> EQUIP,  haath mein -> UPGRADE (ya MAXED)
             int cost = 0;
             string label;
+            bool equipStep = owned && !selected;
             if (!owned) { cost = weapon.coinPrice; label = "BUY"; }
+            else if (equipStep) label = "EQUIP";
             else if (lvl < Economy.MaxWeaponLevel) { cost = Economy.UpgradeCost(weapon); label = "UPGRADE"; }
             else label = "MAXED";
-            bool can = (cost > 0 && Economy.Coins >= cost) || (!owned && cost == 0);
-            if (owned && lvl >= Economy.MaxWeaponLevel) can = false;
+            bool afford = DevSettings.FreeCoins || Economy.Coins >= cost;
+            bool maxed = owned && selected && lvl >= Economy.MaxWeaponLevel;
+            bool can = !maxed && (equipStep || cost == 0 || afford);
             if (actionLabel != null) actionLabel.text = label;
-            if (actionCost != null) { actionCost.gameObject.SetActive(cost > 0); actionCost.text = cost.ToString("N0"); actionCost.color = Economy.Coins >= cost ? new Color(1f, 0.86f, 0.3f) : new Color(1f, 0.45f, 0.4f); }
+            if (actionCost != null) { actionCost.gameObject.SetActive(cost > 0); actionCost.text = cost.ToString("N0"); actionCost.color = afford ? new Color(1f, 0.86f, 0.3f) : new Color(1f, 0.45f, 0.4f); }
+            var coinIcon = actionButton.transform.Find("Coin");
+            if (coinIcon != null) coinIcon.gameObject.SetActive(cost > 0);
+            if (actionLabel != null)
+            {
+                // Qeemat na ho (EQUIP / MAXED) to likhai button ke beech mein
+                var rt = actionLabel.rectTransform;
+                rt.anchorMin = rt.anchorMax = cost > 0 ? new Vector2(0f, 0.5f) : new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = cost > 0 ? new Vector2(105f, 6f) : new Vector2(0f, 6f);
+            }
             if (actionImage != null)
             {
-                Sprite s = !can ? disabledSprite : (owned ? upgradeSprite : buySprite);
+                Sprite s = !can ? disabledSprite : (owned && !equipStep ? upgradeSprite : buySprite);
                 if (s != null) actionImage.sprite = s;
             }
-            actionButton.interactable = can;
+            // Coins kam hon tab bhi dabaya ja sake (gray dikhe) - dabane par SHOP khulta hai. Sirf MAXED band.
+            actionButton.interactable = !maxed;
         }
 
         if (frameImage != null)
@@ -145,6 +160,22 @@ public class WeaponCardUI : MonoBehaviour
         transform.localScale = Vector3.one;
         transform.DOPunchScale(Vector3.one * 0.12f, 0.25f, 8, 0.8f).SetUpdate(true)
                  .OnComplete(() => transform.localScale = Vector3.one * 1.03f);
+        // ASMR: weapon haath mein aata hai - icon ek jhatke se ghoom kar wapis (talwar nikalne jaisa)
+        if (iconImage != null)
+        {
+            var t = iconImage.rectTransform;
+            t.DOKill(true);
+            t.DOPunchRotation(new Vector3(0f, 0f, -28f), 0.45f, 7, 0.6f).SetUpdate(true);
+            t.DOPunchScale(Vector3.one * 0.25f, 0.35f, 6, 0.6f).SetUpdate(true);
+        }
+    }
+
+    /// <summary> Armory khulte hi cards ek ke baad ek uchhal kar aate hain </summary>
+    public void PlayIntro(float delay)
+    {
+        transform.DOKill();
+        transform.localScale = Vector3.one * 0.82f;
+        transform.DOScale(Vector3.one, 0.32f).SetEase(Ease.OutBack).SetDelay(delay).SetUpdate(true);
     }
 
     /// <summary> Khareedne / upgrade par chamak </summary>

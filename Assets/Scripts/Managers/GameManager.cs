@@ -14,6 +14,10 @@ public class GameManager : MonoBehaviour
     [Header("--- Haptic Feedback Settings ---")]
     public bool isHapticEnabled = true;
 
+    [Header("--- Testing ---")]
+    [Tooltip("DevSettings asset: 'Unlock All Weapons' / 'Unlimited Coins' wahan on karein")]
+    [SerializeField] private DevSettings devSettings;
+
     public int Coins { get; private set; }
     public event Action<int> OnCoinsChanged;
 
@@ -33,6 +37,9 @@ public class GameManager : MonoBehaviour
             return;
         }
         Application.targetFrameRate = 60;
+        DevSettings.Active = devSettings;
+        if (DevSettings.UnlockAll || DevSettings.FreeCoins)
+            Debug.LogWarning($"[DevSettings] TESTING ON: unlockAll={DevSettings.UnlockAll} freeCoins={DevSettings.FreeCoins}");
 
         // DOTween: pehle se jagah (capacity) - gameplay ke beech list barhne ki GC atak nahi.
         // Safe mode: destroy hue object ki tween crash nahi karti. Sirf errors log (mobile par log bhi mehnga)

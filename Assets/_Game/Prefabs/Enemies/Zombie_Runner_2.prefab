@@ -3487,6 +3487,21 @@ MonoBehaviour:
   standUpState: 
   standUpDuration: 1.4
   standUpMoveStates: []
+  loopAttackAnimation: 0
+  lungeState: 
+  lungeTriggerDistance: 3.2
+  lungeSpeed: 9
+  lungeDuration: 0.42
+  lungeImpactDamage: 4
+  lungeSounds: []
+  prowlState: 
+  prowlChance: 0
+  prowlZone: {x: 7, y: 13}
+  prowlDuration: {x: 0.6, y: 1.1}
+  zigzagAmplitude: 0
+  zigzagFrequency: 1.3
+  avoidLookAhead: 3.2
+  rootLurch: 0.18
   hitSounds:
   - {fileID: 8300000, guid: 0d1641e4d4d9d91478c26baf21a21456, type: 3}
   - {fileID: 8300000, guid: eed262d9f7c878e44a16acba2a0ab5d2, type: 3}
@@ -3503,6 +3518,11 @@ MonoBehaviour:
   - {fileID: 8300000, guid: e5f10c7460df0cb4bb4392f45aa24f1b, type: 3}
   - {fileID: 8300000, guid: 167092add2177f6498a5cff17d1acc1f, type: 3}
   - {fileID: 8300000, guid: 27793cafcd56b2f4b8fe68cf60ea093f, type: 3}
+  - {fileID: 8300000, guid: e7319218df907e04893e2dd560bd14c4, type: 3}
+  - {fileID: 8300000, guid: 920050617ddfec74fb3fb8bb3157db24, type: 3}
+  - {fileID: 8300000, guid: 0284eb33347b00e4f87d6198030db75f, type: 3}
+  - {fileID: 8300000, guid: 560cb0d6e8d697f4c945f5cedb26a076, type: 3}
+  - {fileID: 8300000, guid: 30f124822e6721a4faf0fce9c71d2a10, type: 3}
   deathSounds:
   - {fileID: 8300000, guid: 4bef500d9683f4f43adbf83becdec50e, type: 3}
   - {fileID: 8300000, guid: 1e62689c6c482514086531bb1c3fab88, type: 3}

@@ -22,6 +22,8 @@ public class EndSlowMo : MonoBehaviour
     [SerializeField] private Volume winVolume;
     [SerializeField] private Volume failVolume;
     [SerializeField] private CanvasGroup hudGroup;
+    [Tooltip("Coins wali upar ki patti (HUD se alag) - cinematic mein yeh bhi chhupe (aadha coin nazar aata tha)")]
+    [SerializeField] private CanvasGroup topBarGroup;
     [SerializeField] private RectTransform letterboxTop;
     [SerializeField] private RectTransform letterboxBottom;
     [Tooltip("Side se aane wali patli patti (mission complete)")]
@@ -184,6 +186,7 @@ public class EndSlowMo : MonoBehaviour
     {
         letterbox = k;
         if (hudGroup != null) hudGroup.alpha = 1f - k;
+        if (topBarGroup != null) topBarGroup.alpha = 1f - k;
         float h = letterboxHeight * k;
         if (letterboxTop != null) letterboxTop.sizeDelta = new Vector2(letterboxTop.sizeDelta.x, h);
         if (letterboxBottom != null) letterboxBottom.sizeDelta = new Vector2(letterboxBottom.sizeDelta.x, h);

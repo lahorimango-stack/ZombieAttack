@@ -169,8 +169,11 @@ public static partial class ZombieGameBuilder
                     int max = s.maxTextureSize; var fmt = s.format;
                     // Sadak/poles ke data maps door se dikhte hain - QT mein sirf poles ki maps chhoti
                     bool qtPoles = folder.Contains("Quantum") && file.Contains("Poles");
-                    if (dataMap.IsMatch(file) || qtPoles) { max = Mathf.Min(max, dataMax); fmt = TextureImporterFormat.ASTC_6x6; }
-                    else if (normalMap.IsMatch(file)) fmt = TextureImporterFormat.ASTC_6x6; // normal: wahi resolution, block thoda bara
+                    // Zombie textures ka format ApplySizeSettings (ASTC 8x8) tay karta hai - yahan na chhero (warna har build
+                    // mein dono tools ulat palat karte the = bekaar reimport)
+                    bool zombieTex = folder.Contains("StudioNewPunch");
+                    if (dataMap.IsMatch(file) || qtPoles) { max = Mathf.Min(max, dataMax); if (!zombieTex) fmt = TextureImporterFormat.ASTC_6x6; }
+                    else if (normalMap.IsMatch(file) && !zombieTex) fmt = TextureImporterFormat.ASTC_6x6; // normal: wahi resolution, block thoda bara
                     if (max == s.maxTextureSize && fmt == s.format) continue;
                     s.maxTextureSize = max; s.format = fmt;
                     imp.SetPlatformTextureSettings(s);

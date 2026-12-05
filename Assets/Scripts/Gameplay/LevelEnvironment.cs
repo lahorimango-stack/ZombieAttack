@@ -58,8 +58,11 @@ public class LevelEnvironment : MonoBehaviour
         RenderSettings.fogColor = fogColor;
         RenderSettings.fogStartDistance = fogStart;
         RenderSettings.fogEndDistance = fogEnd;
-        RenderSettings.ambientSkyColor = ambientSky;
-        RenderSettings.ambientEquatorColor = ambientEquator;
+        // (User: zombies dark) - thodi zyada ambient, aur zameen wala rang bhi (pehle set nahi hota tha - main
+        // scene ka kaala rehta tha, zombies ke paon/neeche ka hissa kaala lagta tha)
+        RenderSettings.ambientSkyColor = ambientSky * 1.12f;
+        RenderSettings.ambientEquatorColor = ambientEquator * 1.12f;
+        RenderSettings.ambientGroundColor = ambientEquator * 0.75f;
 
         // Aasmaan: asset ko nahi badalte (runtime copy)
         if (skybox != null)
@@ -97,6 +100,7 @@ public class LevelEnvironment : MonoBehaviour
 
     private void SetRain(float amount)
     {
+        SoundManager.Instance?.SetRainAmbience(amount); // sookhe level par baarish ki awaaz bhi band
         if (rain == null) return;
         foreach (var ps in rain.GetComponentsInChildren<ParticleSystem>(true))
         {

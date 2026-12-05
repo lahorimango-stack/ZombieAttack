@@ -30,6 +30,10 @@ public class SoundManager : MonoBehaviour
     [SerializeField] private AudioClip panelOpenSound;
     [SerializeField] private AudioClip waveStartSound;
     [SerializeField] private AudioClip finalWaveSound;
+    [Tooltip("Wave khatam: inaam wali chime")]
+    [SerializeField] private AudioClip waveClearedSound;
+    [Tooltip("Jeet par doosri tah (coins ginti wali jingle)")]
+    [SerializeField] private AudioClip levelWinLayer;
     [SerializeField] private AudioClip unlockSound;
 
     [Header("--- Music & Ambience ---")]
@@ -40,7 +44,24 @@ public class SoundManager : MonoBehaviour
     [Tooltip("Hamesha chalne wala mahaul (baarish) - music ke neeche")]
     [SerializeField] private AudioSource ambienceSource;
     [SerializeField] private AudioClip ambienceClip;
-    [Range(0f, 1f)][SerializeField] private float ambienceVolume = 0.35f;
+    [Range(0f, 1f)][SerializeField] private float ambienceVolume = 0.22f;
+    private float rainLevel = 1f;   // level ki baarish (0 = sookha level, awaaz band)
+    private Tween ambienceFade;
+
+    /// <summary>
+    /// Baarish ki awaaz level ki baarish ke hisaab se. Pehle har level mein poori chalti thi - phone ke
+    /// speaker par "aag ki chatakh" jaisi lagti thi aur kabhi band nahi hoti thi.
+    /// </summary>
+    public void SetRainAmbience(float amount)
+    {
+        rainLevel = Mathf.Clamp01(amount * 0.8f);
+        if (ambienceSource == null || ambienceClip == null) return;
+        float target = ambienceVolume * musicVolume * rainLevel;
+        ambienceFade?.Kill();
+        if (target > 0.001f && !ambienceSource.isPlaying) { ambienceSource.volume = 0f; ambienceSource.Play(); }
+        ambienceFade = DOTween.To(() => ambienceSource.volume, v => ambienceSource.volume = v, target, 1.2f).SetUpdate(true)
+            .OnComplete(() => { if (target <= 0.001f && ambienceSource != null) ambienceSource.Stop(); });
+    }
 
     [Header("--- Audio Settings ---")]
     [Range(0f, 1f)] public float sfxVolume = 1f;
@@ -152,6 +173,64 @@ public class SoundManager : MonoBehaviour
     public void PlayKillImpact()
     {
         PlayRandomSFX(killImpactSounds, 0.85f, 1.05f, 0.75f);
+        PlayLayer(killCrunchSounds, 0.9f, 1.05f, 0.7f);
+    }
+
+    [Header("--- ASMR Impact Layers ---")]
+    [Tooltip("Har zombie hit par maans ki geeli thump (weapon ki apni awaaz ke neeche)")]
+    [SerializeField] private AudioClip[] fleshHitSounds;
+    [Tooltip("Blade (knife/axe/kunai) jism mein ghuse: 'thunk'")]
+    [SerializeField] private AudioClip[] bladeStabSounds;
+    [Tooltip("Maut par haddi tootne jaisi bhaari crunch")]
+    [SerializeField] private AudioClip[] killCrunchSounds;
+    [Tooltip("Sar par laga (HEADSHOT)")]
+    [SerializeField] private AudioClip[] headshotSounds;
+    [Tooltip("Ungli uthate hi weapons ki hawa cheerti whoosh")]
+    [SerializeField] private AudioClip[] throwWhooshSounds;
+    [Tooltip("Bara combo par announcer")]
+    [SerializeField] private AudioClip comboCallout;
+
+    private AudioSource layerSource;
+    private float nextFlesh, nextStab, nextCallout;
+
+    /// <summary> Doosra source: ek saath kai tah (layers) - ek doosre ka pitch nahi badalte </summary>
+    private void PlayLayer(AudioClip[] clips, float minPitch, float maxPitch, float vol)
+    {
+        if (clips == null || clips.Length == 0 || isSfxMuted) return;
+        var clip = clips[Random.Range(0, clips.Length)];
+        if (clip == null) return;
+        if (layerSource == null)
+        {
+            layerSource = gameObject.AddComponent<AudioSource>();
+            layerSource.playOnAwake = false;
+            layerSource.spatialBlend = 0f;
+        }
+        layerSource.pitch = Random.Range(minPitch, maxPitch);
+        layerSource.PlayOneShot(clip, sfxVolume * vol);
+    }
+
+    /// <summary> Zombie par laga: maans ki thump (+ blade ho to 'thunk') </summary>
+    public void PlayFleshHit(bool blade)
+    {
+        float now = Time.unscaledTime;
+        if (now >= nextFlesh) { nextFlesh = now + 0.05f; PlayLayer(fleshHitSounds, 0.85f, 1.1f, 0.75f); }
+        if (blade && now >= nextStab) { nextStab = now + 0.06f; PlayLayer(bladeStabSounds, 0.92f, 1.1f, 0.85f); }
+    }
+
+    public void PlayHeadshot() => PlayLayer(headshotSounds, 0.95f, 1.05f, 1f);
+
+    /// <summary> Throw: zyada weapons = gehri, bhaari whoosh </summary>
+    public void PlayThrowWhoosh(int count)
+    {
+        float t = Mathf.Clamp01(count / 12f);
+        PlayLayer(throwWhooshSounds, Mathf.Lerp(1.15f, 0.85f, t), Mathf.Lerp(1.25f, 0.95f, t), Mathf.Lerp(0.5f, 0.9f, t));
+    }
+
+    public void PlayComboCallout()
+    {
+        if (comboCallout == null || Time.unscaledTime < nextCallout) return;
+        nextCallout = Time.unscaledTime + 6f;
+        PlayLayer(new[] { comboCallout }, 1f, 1f, 0.9f);
     }
 
     public void PlayButtonClick()
@@ -179,10 +258,13 @@ public class SoundManager : MonoBehaviour
         PlaySFX(isFinalWave && finalWaveSound != null ? finalWaveSound : waveStartSound);
     }
 
+    public void PlayWaveCleared() => PlaySFX(waveClearedSound, 1f, 1.05f, 0.9f);
+
     public void PlayLevelWin()
     {
         FadeMusicTo(0.25f);
         PlaySFX(levelWinSound);
+        if (levelWinLayer != null) PlayLayer(new[] { levelWinLayer }, 1f, 1f, 0.7f); // jeet + inaam ki jingle
     }
 
     public void PlayLevelFail()
@@ -288,7 +370,7 @@ public class SoundManager : MonoBehaviour
         if (ambienceSource == null || ambienceClip == null) return;
         ambienceSource.clip = ambienceClip;
         ambienceSource.loop = true;
-        ambienceSource.volume = ambienceVolume * musicVolume;
+        ambienceSource.volume = ambienceVolume * musicVolume * rainLevel;
         ambienceSource.mute = isMusicMuted;
         ambienceSource.Play();
     }

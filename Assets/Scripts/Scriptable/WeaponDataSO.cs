@@ -44,6 +44,8 @@ public class WeaponDataSO : ScriptableObject
     public bool useVisualEulers = false;
     [Tooltip("Draw (spawn) ke waqt visual rotation, e.g. Z -90 = lete hue")]
     public Vector3 drawnVisualEuler = new Vector3(0f, 0f, -90f);
+    [Tooltip("Draw ke dauran (haath mein) apni dhuri par ghoomna (deg/s) - 0 = saakit. Ripper: aari ki tarah")]
+    public float drawnSpinSpeed = 0f;
     [Tooltip("Shoot (flight) ke waqt visual rotation, e.g. X 90 = nok aage")]
     public Vector3 flightVisualEuler = new Vector3(90f, 0f, 0f);
     [Tooltip("True ho to visual hamesha flight direction ki taraf face karega (rocket)")]

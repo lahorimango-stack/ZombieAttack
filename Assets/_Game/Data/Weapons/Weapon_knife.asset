@@ -32,12 +32,13 @@ MonoBehaviour:
   spinSpeed: 0
   useVisualEulers: 1
   drawnVisualEuler: {x: 68, y: 0, z: 0}
+  drawnSpinSpeed: 0
   flightVisualEuler: {x: 85, y: 0, z: 0}
   alignToVelocity: 0
   lifeTime: 2
   stickOnHit: 1
   stuckVisualEuler: {x: -5, y: 0, z: 0}
-  stuckDepth: -0.04
+  stuckDepth: -0.13
   stuckScale: 0.5
   hitRadius: 0.28
   damage: 36

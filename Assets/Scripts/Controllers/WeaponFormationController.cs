@@ -149,6 +149,7 @@ public class WeaponFormationController : MonoBehaviour
         if (state) { var w = GetTargetWeapon(); if (w != null) { VfxPool.Prewarm(w.explosionVfx, Mathf.Min(4, w.maxCount)); SpawnPool.Prewarm(w.weaponPrefab, Economy.EffectiveMaxCount(w) + 4); } }
         if (!state)
         {
+            activeFinger = -1;
             if (isDragging)
             {
                 isDragging = false;
@@ -161,18 +162,83 @@ public class WeaponFormationController : MonoBehaviour
         }
     }
 
+    // Phone: kaunsi ungli draw kar rahi hai (fingerId). Mouse emulation par bharosa nahi - phone lock ke
+    // baad purani ungli "dabi hui" atki reh jati thi aur nayi drag shuru hi nahi hoti thi
+    private int activeFinger = -1;
+
+    /// <summary> Is frame ka input: dabaya / pakra hua / chhora + jagah (touch ho to ungli se, warna mouse) </summary>
+    private bool ReadPointer(out bool down, out bool held, out bool up, out Vector2 pos, out int finger)
+    {
+        down = held = up = false; pos = Input.mousePosition; finger = -1;
+        if (Input.touchSupported && !Application.isEditor)
+        {
+            if (activeFinger < 0)
+            {
+                for (int i = 0; i < Input.touchCount; i++)
+                {
+                    Touch t = Input.GetTouch(i);
+                    if (t.phase != TouchPhase.Began) continue;
+                    down = true; pos = t.position; finger = t.fingerId;
+                    return true;
+                }
+                return false;
+            }
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch t = Input.GetTouch(i);
+                if (t.fingerId != activeFinger) continue;
+                pos = t.position; finger = t.fingerId;
+                if (t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled) up = true; else held = true;
+                return true;
+            }
+            up = true; // ungli gum (lock / system gesture) - chhor do
+            return true;
+        }
+        down = Input.GetMouseButtonDown(0);
+        held = Input.GetMouseButton(0);
+        up = Input.GetMouseButtonUp(0);
+        return down || held || up;
+    }
+
+    /// <summary> Adhoori drag khatam (bina throw): app background, lock, call </summary>
+    private void CancelDrag()
+    {
+        activeFinger = -1;
+        if (!isDragging) return;
+        isDragging = false;
+        ClearPendingWeapons();
+        targetPanX = 0f;
+        targetPanY = 0f;
+        zoomTween?.Kill();
+        zoomTween = DOTween.To(() => currentZoomOffset, x => currentZoomOffset = x, 0f, zoomDuration).SetEase(Ease.OutQuad).SetUpdate(true);
+    }
+
+    void OnApplicationPause(bool paused)
+    {
+        if (paused) CancelDrag();
+        else Input.ResetInputAxes(); // wapas aaye: purana "dabaya hua" state saaf
+    }
+
+    void OnApplicationFocus(bool focus)
+    {
+        if (!focus) CancelDrag();
+        else Input.ResetInputAxes();
+    }
+
     private void HandleInput()
     {
         if (GetTargetWeapon() == null) return;
+        if (!ReadPointer(out bool pDown, out bool pHeld, out bool pUp, out Vector2 pPos, out int pFinger)) return;
 
         // 1. Touch Down
-        if (Input.GetMouseButtonDown(0))
+        if (pDown)
         {
             // UI buttons par touch se weapon spawn na ho
-            if (IsPointerOverUI()) return;
+            if (IsPointerOverUI(pFinger)) return;
 
+            activeFinger = pFinger;
             isDragging = true;
-            touchStartScreenPos = Input.mousePosition;
+            touchStartScreenPos = pPos;
             targetPanX = 0f;
             targetPanY = 0f;
 
@@ -181,13 +247,13 @@ public class WeaponFormationController : MonoBehaviour
                                .SetEase(Ease.OutQuad);
 
             // Pehla weapon ungli rakhte hi (zoom ka intezar nahi - tez swipe mein shuru ka hissa gum ho jata tha)
-            SpawnWeapon(Input.mousePosition);
+            SpawnWeapon(pPos);
         }
 
         // 2. Dragging
-        if (Input.GetMouseButton(0) && isDragging)
+        if (pHeld && isDragging)
         {
-            Vector2 currentScreenPos = Input.mousePosition;
+            Vector2 currentScreenPos = pPos;
             Vector2 dragDelta = currentScreenPos - touchStartScreenPos;
 
             targetPanX = CalculateElasticOffset(dragDelta.x, dragRange, maxPanX);
@@ -198,10 +264,14 @@ public class WeaponFormationController : MonoBehaviour
         }
 
         // 3. Touch Up (Shoot & Reset)
-        if (Input.GetMouseButtonUp(0) && isDragging)
+        if (pUp)
         {
-            isDragging = false;
-            OnRelease();
+            activeFinger = -1;
+            if (isDragging)
+            {
+                isDragging = false;
+                OnRelease();
+            }
         }
     }
 
@@ -221,9 +291,10 @@ public class WeaponFormationController : MonoBehaviour
             SpawnWeaponAtWorld(Vector3.MoveTowards(lastSpawnWorldPos, target, step));
     }
 
-    private static bool IsPointerOverUI()
+    private static bool IsPointerOverUI(int fingerId = -1)
     {
         if (EventSystem.current == null) return false;
+        if (fingerId >= 0) return EventSystem.current.IsPointerOverGameObject(fingerId);
         if (Input.touchCount > 0)
             return EventSystem.current.IsPointerOverGameObject(Input.GetTouch(0).fingerId);
         return EventSystem.current.IsPointerOverGameObject();
@@ -418,6 +489,7 @@ public class WeaponFormationController : MonoBehaviour
 
             // Ek hi throw sound (25 knives = 25 sounds na hon) - asal throw clip hamesha + weapon ka apna whoosh upar
             SoundManager.Instance?.PlayShootSound();
+            SoundManager.Instance?.PlayThrowWhoosh(activeWeaponsOnScreen.Count); // zyada weapons = gehri hawa
             if (data != null && data.launchSounds != null && data.launchSounds.Length > 0)
                 SoundManager.Instance?.PlayRandomSFX(data.launchSounds, 0.95f, 1.05f, 0.8f);
 
@@ -499,7 +571,7 @@ public class WeaponFormationController : MonoBehaviour
     public bool IsUnlocked(WeaponDataSO data)
     {
         if (data == null) return false;
-        if (unlockAllWeapons) return true;
+        if (unlockAllWeapons || DevSettings.UnlockAll) return true; // testing check
         return IsAvailable(data) && Economy.IsOwned(data);
     }
 
@@ -508,7 +580,7 @@ public class WeaponFormationController : MonoBehaviour
     {
         if (data == null) return false;
         int currentLevel = PlayerPrefs.GetInt("PlayerDisplayLevel", 1);
-        return unlockAllWeapons || data.unlockLevel <= currentLevel;
+        return unlockAllWeapons || DevSettings.UnlockAll || data.unlockLevel <= currentLevel;
     }
 
     /// <summary> Level complete hone par naya unlock hua weapon (win panel ke liye) </summary>

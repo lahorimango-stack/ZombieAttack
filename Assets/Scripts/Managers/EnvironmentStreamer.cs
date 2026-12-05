@@ -29,9 +29,43 @@ public class EnvironmentStreamer : MonoBehaviour
         if (!busy) StartCoroutine(Run());
     }
 
+    // App khulte hi pehla mahaul aane tak kaala parda (khaali sadak nazar na aaye)
+    private CanvasGroup cover;
+
+    private void ShowCover()
+    {
+        if (cover == null)
+        {
+            var go = new GameObject("[Env Loading Cover]");
+            go.transform.SetParent(transform, false);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 5000;
+            cover = go.AddComponent<CanvasGroup>();
+            cover.blocksRaycasts = true;
+            var img = new GameObject("Black").AddComponent<UnityEngine.UI.Image>();
+            img.transform.SetParent(go.transform, false);
+            img.color = Color.black;
+            var rt = img.rectTransform;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
+        }
+        cover.gameObject.SetActive(true);
+        cover.alpha = 1f;
+    }
+
+    private IEnumerator FadeCover()
+    {
+        if (cover == null) yield break;
+        float t = 0f;
+        while (t < 0.35f) { t += Time.unscaledDeltaTime; cover.alpha = 1f - t / 0.35f; yield return null; }
+        cover.gameObject.SetActive(false);
+    }
+
     private IEnumerator Run()
     {
         busy = true;
+        bool first = Current == null;
+        if (first) ShowCover();
         while (pending != null)
         {
             string want = pending;
@@ -75,5 +109,6 @@ public class EnvironmentStreamer : MonoBehaviour
             if (pending == null || pending == want) cb?.Invoke(Current);
         }
         busy = false;
+        if (first) StartCoroutine(FadeCover());
     }
 }

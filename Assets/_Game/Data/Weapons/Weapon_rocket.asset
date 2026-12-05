@@ -17,8 +17,8 @@ MonoBehaviour:
   description: Massive blast radius. Clears a crowd.
   icon: {fileID: 21300000, guid: cb1a8a371faf0d648b9e28000732e501, type: 3}
   themeColor: {r: 1, g: 0.35, b: 0.3, a: 1}
-  unlockLevel: 17
-  coinPrice: 4200
+  unlockLevel: 14
+  coinPrice: 3600
   weaponPrefab: {fileID: 1402433021160461889, guid: 771844a3c11857a499aa25de180428cf, type: 3}
   spawnInterval: 0.28
   minDistanceBetween: 0.7
@@ -32,12 +32,14 @@ MonoBehaviour:
   spinSpeed: 0
   useVisualEulers: 0
   drawnVisualEuler: {x: 0, y: 0, z: -90}
+  drawnSpinSpeed: 0
   flightVisualEuler: {x: 90, y: 0, z: 0}
   alignToVelocity: 1
   lifeTime: 3
   stickOnHit: 0
   stuckVisualEuler: {x: 0, y: 0, z: 0}
   stuckDepth: 0.08
+  stuckScale: 0.6
   hitRadius: 0.3
   damage: 0
   pierceCount: 0

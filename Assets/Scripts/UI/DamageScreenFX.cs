@@ -23,9 +23,10 @@ public class DamageScreenFX : MonoBehaviour
     [SerializeField] private Camera mainCamera;
 
     [Header("--- Hit Flash ---")]
-    [SerializeField] private float minFlash = 0.45f;
-    [SerializeField] private float maxFlash = 0.95f;
-    [SerializeField] private float fadeTime = 0.6f;
+    // Halka: pehle 0.95 tak poori screen laal - game andheri lagti thi aur zombie chhup jate the
+    [SerializeField] private float minFlash = 0.28f;
+    [SerializeField] private float maxFlash = 0.6f;
+    [SerializeField] private float fadeTime = 0.45f;
     [SerializeField] private float cameraPunch = 1.6f;
     [Tooltip("Bohat zombies ek saath maarein to har hit par poora flash nahi (aankhon ko takleef)")]
     [SerializeField] private float minGap = 0.12f;
@@ -116,7 +117,7 @@ public class DamageScreenFX : MonoBehaviour
         if (damageVolume != null)
         {
             volumeTween?.Kill();
-            damageVolume.weight = Mathf.Lerp(0.6f, 1f, strength);
+            damageVolume.weight = Mathf.Lerp(0.35f, 0.65f, strength); // halka (screen andheri na ho)
             volumeTween = DOTween.To(() => damageVolume.weight, w => damageVolume.weight = w, 0f, fadeTime * 0.8f)
                                  .SetEase(Ease.OutQuad).SetUpdate(true);
         }
@@ -139,7 +140,7 @@ public class DamageScreenFX : MonoBehaviour
             return;
         }
         float k = 1f - percent / lowHealthThreshold; // 0 -> 1 jitni kam health
-        lowBase = Mathf.Lerp(0.15f, 0.35f, k);
+        lowBase = Mathf.Lerp(0.08f, 0.2f, k);
         float beat = Mathf.Lerp(1.05f, 0.62f, k);  // kam health = tez dhadkan
         if (heartbeat != null && heartbeat.IsActive() && Mathf.Abs(heartbeat.Duration() - beat) < 0.05f) return;
 

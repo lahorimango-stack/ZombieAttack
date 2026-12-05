@@ -121,6 +121,13 @@ public static partial class ZombieGameBuilder
             if (kv.Key == "VFX_BloodHit" || kv.Key == "VFX_BloodDeath2")
                 MakeMobileBlood(inst, kv.Key == "VFX_BloodHit");
 
+            // (User: knife ka hit smoke theme se match nahi) - Polygon Arsenal ke gol cartoon dhuein aur zameen par
+            // chapta nishaan hatao; sirf chingariyan + chamak (realistic)
+            if (kv.Key == "VFX_ImpactMetal" || kv.Key == "VFX_ImpactStone" || kv.Key == "VFX_ImpactWood")
+                foreach (var t in inst.GetComponentsInChildren<Transform>(true).ToArray())
+                    if (t != null && t != inst.transform && (t.name == "Smoke" || t.name == "FlatBurn" || t.name == "GroundResidue"))
+                        Object.DestroyImmediate(t.gameObject);
+
             if (kv.Key == "VFX_RocketTrail")
             {
                 // Root particle rocket mesh render karta hai - hamare paas apna mesh hai
@@ -316,7 +323,7 @@ public static partial class ZombieGameBuilder
                     d.damage = 30f; d.pierceCount = 0; d.impactForce = 26f;
                     d.explosionRadius = 1.7f; d.explosionDamage = 85f; d.fuseDelay = 0.45f; d.cameraShake = 0.1f;
                     d.fuseBeepSounds = ClipsStartingWith(P, "HANDLING_Switch");
-                    d.explosionVfx = Vfx("VFX_GrenadeExplosion"); d.explosionSounds = ClipsStartingWith(W, "EXPLOSION_Short");
+                    d.explosionVfx = Vfx("VFX_BigExplosion"); d.explosionSounds = ClipsStartingWith(W, "EXPLOSION_Short"); // realistic (grenade wala) - purana toon jaisa dhuaan alag lagta tha
                     d.hitVfx = Vfx("VFX_ImpactMetal"); d.hitVfxOnEnemies = false;
                     d.firstSpawnSounds = bladeShing; d.spawnSounds = tick; d.spawnPitch = 1.2f; d.spawnVolume = 0.5f;
                     d.launchSounds = ClipsStartingWith(W, "WHOOSH_Air_Blade");
@@ -351,13 +358,18 @@ public static partial class ZombieGameBuilder
                     d.unlockLevel = 9; d.coinPrice = 1700; d.spawnInterval = 0.15f; d.minDistanceBetween = 0.45f; d.maxCount = 5; d.spawnScale = 1f;
                     d.useGravity = false; d.launchUpAngle = 0f; d.fireZoneDuration = 0f; d.explosionRadius = 0f; d.explosionDamage = 0f;
                     // Draw par seedha khara (tara camera ki taraf), udte waqt zameen ke barabar ghoomta (aari jaisa)
-                    d.useVisualEulers = true; d.drawnVisualEuler = new Vector3(0f, 0f, 0f); d.flightVisualEuler = new Vector3(90f, 0f, 0f);
+                    // (User: spawn maze ka nahi) - halka jhuka hua (tara ka chehra + mota pan nazar aaye) aur haath mein
+                    // aari ki tarah ghoomta, phir udte waqt zameen ke barabar
+                    d.useVisualEulers = true; d.drawnVisualEuler = new Vector3(18f, 0f, 0f); d.flightVisualEuler = new Vector3(90f, 0f, 0f);
+                    d.drawnSpinSpeed = 540f;
                     d.launchSpeed = 30f; d.spinAxis = Vector3.up; d.spinSpeed = 1800f; d.lifeTime = 2.6f; d.hitRadius = 0.3f;
                     d.damage = 55f; d.pierceCount = 0; d.impactForce = 18f;
                     d.ricochetCount = 3; d.ricochetRange = 7f; d.ricochetDamageFactor = 0.85f;
                     d.ricochetSounds = ClipsStartingWith(P, "SWORD_Hit_Sword_Cling");
                     d.hitVfx = Vfx("VFX_ImpactMetal"); d.hitVfxOnEnemies = false;
-                    d.firstSpawnSounds = bladeShing; d.spawnSounds = tick; d.spawnPitch = 1.15f; d.spawnVolume = 0.5f;
+                    // Spawn ka maza: har blade dhaat ki "cling" + chhoti chingariyan (aari chalu hone jaisa)
+                    d.spawnVfx = Vfx("VFX_ImpactMetal");
+                    d.firstSpawnSounds = bladeShing; d.spawnSounds = ClipsStartingWith(P, "SWORD_Hit_Sword_Cling"); d.spawnPitch = 1.25f; d.spawnVolume = 0.42f;
                     d.launchSounds = ClipsStartingWith(W, "WHOOSH_Air_Blade");
                     d.hitSounds = knifeHits;
                 }
@@ -383,7 +395,7 @@ public static partial class ZombieGameBuilder
                 meshPath = LPS + "Projectiles/SM_RL_Projectile.fbx", length = 0.7f, flightVfx = "VFX_RocketTrail", theme = new Color(1f, 0.35f, 0.3f),
                 configure = d =>
                 {
-                    d.unlockLevel = 17; d.coinPrice = 4200; d.spawnInterval = 0.28f; d.minDistanceBetween = 0.7f; d.maxCount = 3; d.spawnScale = 1f;
+                    d.unlockLevel = 14; d.coinPrice = 3600; d.spawnInterval = 0.28f; d.minDistanceBetween = 0.7f; d.maxCount = 3; d.spawnScale = 1f;
                     d.launchSpeed = 20f; d.alignToVelocity = true; d.spinSpeed = 0f; d.lifeTime = 3f; d.hitRadius = 0.3f;
                     d.damage = 0f; d.explosionRadius = 3f; d.explosionDamage = 200f; d.impactForce = 42f; d.cameraShake = 0.3f;
                     d.explosionVfx = Vfx("VFX_GroundExplosion");
@@ -400,7 +412,7 @@ public static partial class ZombieGameBuilder
             meshPath = LPS + "Projectiles/SM_Grenade_Frag_01.fbx", length = 0.26f, hovlVisual = "VFX_HovlYellow", hovlScale = 0.32f, theme = new Color(1f, 0.6f, 0.2f),
             configure = d =>
             {
-                d.unlockLevel = 21; d.coinPrice = 5500; d.spawnInterval = 0.25f; d.minDistanceBetween = 0.6f; d.maxCount = 3; d.spawnScale = 1.4f;
+                d.unlockLevel = 18; d.coinPrice = 5000; d.spawnInterval = 0.25f; d.minDistanceBetween = 0.6f; d.maxCount = 3; d.spawnScale = 1.4f;
                 d.launchSpeed = 15f; d.useGravity = true; d.gravity = 14f; d.launchUpAngle = 35f; d.minRange = 6f; d.maxRange = 22f;
                 d.spinAxis = new Vector3(1f, 0.4f, 0.2f); d.spinSpeed = 600f; d.lifeTime = 4f; d.hitRadius = 0.2f;
                 d.damage = 0f; d.explosionRadius = 2.3f; d.explosionDamage = 110f; d.impactForce = 34f; d.cameraShake = 0.22f;
@@ -438,7 +450,8 @@ public static partial class ZombieGameBuilder
 
     public static WeaponDataSO[] LoadWeaponData()
     {
-        return new[] { "knife", "axe", "crystal", "grenade", "ripper", "kunai", "storm", "rocket", "cluster" }
+        // Storm Orb hata diya (user: maza nahi) - rocket/cluster pehle khulte hain
+        return new[] { "knife", "axe", "crystal", "grenade", "ripper", "kunai", "rocket", "cluster" }
             .Select(id => AssetDatabase.LoadAssetAtPath<WeaponDataSO>($"{DataDir}/Weapons/Weapon_{id}.asset"))
             .Where(w => w != null).ToArray();
     }
@@ -764,9 +777,11 @@ public static partial class ZombieGameBuilder
                             hitReactionChance = 0.5f, move = new[] { "Sprint1", "Sprint2", "Sprint4" }, chaseStates = new[] { "Sprint1", "Sprint2", "Sprint4" },
                             attack = HyperAttacks, animSpeed = new Vector2(0.95f, 1.05f) },
             // Sprinters: sab se tez (HyperChase 3-3.5 m/s) + tez hamla
-            new EnemySpec { name = "Zombie_Sprinter", models = new[] { MaleModels[3], MaleModels[2] }, health = 60, coins = 3, attackDamage = 5f, attackInterval = 1.05f,
-                            hitReactionChance = 0.4f, move = new[] { "Sprint3", "Sprint5" }, chaseStates = new[] { "Sprint3", "Sprint5" },
-                            attack = HyperAttacks, animSpeed = new Vector2(1.05f, 1.15f) },
+            // (User: kuch zombie bohot bure aur ghair-qudrati tez bhaagte the) - Sprint3/5 + 1.15x hata kar runner
+            // wali saaf daud, normal raftaar; mushkil ab zyada HP se (60 -> 95)
+            new EnemySpec { name = "Zombie_Sprinter", models = new[] { MaleModels[3], MaleModels[2] }, health = 95, coins = 3, attackDamage = 5f, attackInterval = 1.05f,
+                            hitReactionChance = 0.35f, move = new[] { "Sprint1", "Sprint2", "Sprint4" }, chaseStates = new[] { "Sprint1", "Sprint2", "Sprint4" },
+                            attack = HyperAttacks, animSpeed = new Vector2(0.95f, 1.02f) },
             new EnemySpec { name = "Zombie_Crawler", models = new[] { MaleModels[0], MaleModels[1] }, health = 60, coins = 2, attackDamage = 3f, hitReactionChance = 0f,
                             move = new[] { "Crawl1", "Crawl2" }, chaseStates = new[] { "Crawl1", "Crawl2" }, standUp = "CrawlToStand1", animSpeed = new Vector2(1f, 1.2f),
                             standUpMove = new[] { "Sprint1", "Sprint2", "Sprint4" } },
@@ -878,7 +893,9 @@ public static partial class ZombieGameBuilder
         Set(enemy, "enemyLayer", 1 << LayerEnemy);
         Set(enemy, "antiMergeRadius", 0.45f * spec.scale);
         Set(enemy, "swayAmplitude", spec.boss ? 0f : 0.25f);
-        Set(enemy, "groanSounds", spec.boss ? bossGroans : groans);
+        // Pro Sound Collection ki groan/hiss/grunt bhi (har zombie ek jaisa na bole)
+        var proVoices = ClipsStartingWith("Assets/Audio/Game/ProKill/Zombie", "ZOMBIE_");
+        Set(enemy, "groanSounds", spec.boss ? bossGroans : groans.Concat(proVoices).ToArray());
         // Chhupi jagah se nikalte hi: runners cheekhte hain (suspense), boss dahaarta hai
     bool fast = spec.name.Contains("Runner") || spec.name.Contains("Sprinter");
     var roars = ClipsStartingWith("Assets/Audio/Game/Zombies", "Zombie_Roar");
@@ -1076,10 +1093,14 @@ public static partial class ZombieGameBuilder
         // Graph (aara): L1 aasaan -> L5 bohat mushkil -> L6 phir aasaan -> L10 sab se mushkil.
 
         // L1 (aasaan, 35, 57% tez): saamne se - walkers ke beech runners ke jhatke
-        CreateLevel(1, "First Night", "Draw weapons, release to throw!", false, 150f, 40, 1.25f, 1f, 8,
-            Wave("Wave 1", 1f, 0.75f, Pack(RN, 3, 0.6f, 0.5f, F), Pack(W, 3, 1.3f, 2f, F), Pack(RN, 2, 0.6f, 5f, F), Pack(WF, 2, 1.4f, 6f, F)),
-            Wave("Wave 2", 2f, 0.75f, Pack(RN, 3, 0.5f, 0.5f, F), Pack(W, 3, 1.1f, 2f, F), Pack(RN, 3, 0.5f, 5f, F), Pack(WF, 2, 1.2f, 6f, F)),
-            Wave("Final", 2f, 1f, Pack(RN, 3, 0.5f, 0.5f, F), Pack(W, 3, 1f, 2f, F), Pack(RN, 4, 0.45f, 6f, F), Pack(WF, 2, 1f, 7f, F), Pack(RN, 2, 0.5f, 11f, F)));
+        // Shuru foran (0.5s) aur thoda tez - pehle 10 second mein hi daudte zombies aur headshots ka maza
+        // L1 = player ka pehla pyaar: taqatwar mehsoos ho (health 1.0 - knife 1-2 hit, headshot 1 hit),
+        // zombies JHUND mein (spread 2) taake ek throw mein DOUBLE/TRIPLE KILL, aur aakhir mein 6 runners ka tez
+        // rush (MASSACRE) + slow-mo aakhri kill. Ek waqt mein 10 - screen kabhi khaali nahi, kabhi bhaari nahi.
+        CreateLevel(1, "First Night", "Aim for the head!", false, 150f, 40, 1.0f, 1.1f, 10,
+            Wave("Warm Up", 0.5f, 0.75f, Pack(RN, 2, 0.5f, 0.2f, F, 2f), Pack(W, 4, 0.35f, 2.5f, F, 2f), Pack(RN, 3, 0.4f, 6f, F, 2f)),
+            Wave("They Hear You", 1.5f, 0.75f, Pack(RN, 3, 0.35f, 0.3f, F, 2f), Pack(WF, 4, 0.35f, 2.5f, F, 2f), Pack(RN, 3, 0.35f, 5.5f, F, 2f), Pack(W, 3, 0.4f, 8f, F, 2f)),
+            Wave("Final Rush", 1.5f, 1f, Pack(W, 4, 0.35f, 0.3f, F, 2f), Pack(RN, 6, 0.25f, 3f, F, 2f), Pack(WF, 3, 0.4f, 6.5f, F, 2f), Pack(RN, 3, 0.3f, 9.5f, F, 2f)));
 
         // L2 (thoda mushkil, 40, 57%): rengne wale neeche se + pehle sprinters
         CreateLevel(2, "Low Crawl", "Some of them crawl... aim low!", false, 150f, 50, 1.4f, 1.05f, 12,
@@ -1088,10 +1109,11 @@ public static partial class ZombieGameBuilder
             Wave("Final", 2f, 1f, Pack(RN, 4, 0.45f, 0.5f, F), Pack(W, 4, 0.9f, 1.5f, F), Pack(CR, 3, 1.5f, 3f, F), Pack(SP, 2, 1f, 6f, F), Pack(RN, 4, 0.45f, 9f, F)));
 
         // L3 (mushkil, 47, 62%): ZOMBIE DOGS ka pehla hamla - tez, zig-zag, neeche
-        CreateLevel(3, "The Hounds", "They hunt in packs. Aim low!", false, 160f, 60, 1.62f, 1.08f, 16,
+        // L3: pehla BARA zombie (Brute) - wave 2 mein ek, aakhri wave mein do (user: 3 se bare dushman)
+        CreateLevel(3, "Big Trouble", "The big ones are here. Focus fire!", false, 160f, 60, 1.62f, 1.08f, 16,
             Wave("Wave 1", 1f, 0.75f, Pack(DG, 3, 0.35f, 0.5f, F), Pack(W, 4, 1f, 2f, F), Pack(RN, 3, 0.5f, 5f, S), Pack(WF, 2, 1.2f, 6f, F)),
-            Wave("Wave 2", 2f, 0.75f, Pack(RN, 3, 0.5f, 0.5f, S), Pack(DG, 4, 0.3f, 3f, F), Pack(W, 4, 0.9f, 1.5f, M), Pack(SP, 2, 1f, 7f, F)),
-            Wave("Final", 2f, 1f, Pack(DG, 4, 0.3f, 0.5f, F), Pack(RN, 4, 0.45f, 2f, M), Pack(W, 5, 0.8f, 1.5f, M), Pack(WF, 3, 0.9f, 4f, S), Pack(DG, 4, 0.3f, 10f, F), Pack(SP, 2, 1f, 12f, F)));
+            Wave("Wave 2", 2f, 0.75f, Pack(RN, 3, 0.5f, 0.5f, S), Pack(BR, 1, 1f, 3.5f, F), Pack(DG, 4, 0.3f, 3f, F), Pack(W, 4, 0.9f, 1.5f, M), Pack(SP, 2, 1f, 7f, F)),
+            Wave("Final", 2f, 1f, Pack(DG, 4, 0.3f, 0.5f, F), Pack(BR, 2, 4f, 3f, F), Pack(RN, 4, 0.45f, 2f, M), Pack(W, 5, 0.8f, 1.5f, M), Pack(WF, 3, 0.9f, 4f, S), Pack(DG, 4, 0.3f, 10f, F), Pack(SP, 2, 1f, 12f, F)));
 
         // L4 (mushkil, 52, 58%): BOMBERS - door se maaro, saath mein sprinters/dogs
         CreateLevel(4, "Bloaters", "Green ones explode - kill them far away!", false, 165f, 70, 1.65f, 1.09f, 17,
@@ -1147,8 +1169,8 @@ public static partial class ZombieGameBuilder
     {
         string[] names = { "Second Wave", "Rust Yard", "Dead Lights", "The Pack Returns", "Butcher Brothers",
                            "Silent Rain", "Bridge of Bones", "Blackout", "Fever Night", "Return of the King",
-                           "Ash Street", "Hound Storm", "Last Supply", "The Long Night", "Dawn or Death" };
-        string[] subs = { "They learned to run.", "Watch the green ones.", "Something moves in the dark.", "Dogs. Lots of dogs.", "Two Butchers. One street.",
+                           "Ash Street", "Sprint Storm", "Last Supply", "The Long Night", "Dawn or Death" };
+        string[] subs = { "They learned to run.", "Watch the green ones.", "Something moves in the dark.", "They never stop running.", "Two Butchers. One street.",
                           "Hear them before you see them.", "Brutes lead the way.", "Keep throwing!", "Faster than ever.", "He is back... and angrier.",
                           "Nothing left but fire.", "Hunted from every side.", "Hold the barricade!", "The night never ends.", "Survive until sunrise!" };
         int[] envs = { 2, 6, 0, 2, 4, 5, 7, 8, 3, 9, 1, 2, 3, 5, 9 };
@@ -1224,12 +1246,42 @@ public static partial class ZombieGameBuilder
         level.maxMoveX = LaneHalfWidth;
         level.barricadeHealth = barricadeHp;
         level.completionCoins = coins;
-        level.enemyHealthMultiplier = healthMult;
+        // (User: levels ke saath HP barhe, game mushkil ho) - har level +4% upar se (L10 +36%, L25 +96%)
+        level.enemyHealthMultiplier = healthMult * (1f + (number - 1) * 0.04f);
         level.enemySpeedMultiplier = speedMult;
         level.maxAliveOnField = maxAlive;
         level.environmentIndex = -1;
         // L3 se aage agli wave 65% marne par (zyada dabao), L1-2 mein 75% (saans lene ka waqt)
         if (number >= 3) foreach (var w in waves) if (w.waveClearPercentage < 0.99f) w.waveClearPercentage = 0.65f;
+
+        // User (2026-11-22): "dogs remove karo" - dog pack ki jagah utne hi daudte zombies (sprinter/runner baari
+        // baari), wahi waqt aur taraf - raftaar aur mushkil wahi rahe
+        int swap = 0;
+        foreach (var w in waves)
+            foreach (var p in w.enemyPacks)
+            {
+                if (p.enemyPrefab == null || !p.enemyPrefab.name.StartsWith("Zombie_Dog")) continue;
+                var rep = Pack(swap++ % 2 == 0 ? "Zombie_Sprinter" : "Zombie_Runner", p.count, Mathf.Max(0.4f, p.spawnInterval), p.startDelay, p.spawnFrom);
+                p.enemyPrefab = rep.enemyPrefab;
+                p.variantPrefabs = rep.variantPrefabs;
+                p.spawnInterval = rep.spawnInterval;
+            }
+
+        // User (2026-11-22): "running type zyada karo" - har walker pack ka 45% daudne wale (runner, L3+ taaq
+        // levels par sprinter) thodi der baad usi taraf se
+        foreach (var w in waves)
+        {
+            var extra = new List<LevelDataSO.EnemyPackConfig>();
+            foreach (var p in w.enemyPacks)
+            {
+                if (p.enemyPrefab == null || !p.enemyPrefab.name.StartsWith("Zombie_Walker")) continue;
+                int move = Mathf.FloorToInt(p.count * 0.45f);
+                if (move <= 0 || p.count - move < 1) continue;
+                p.count -= move;
+                extra.Add(Pack(number >= 3 && number % 2 == 1 ? "Zombie_Sprinter" : "Zombie_Runner", move, 0.45f, p.startDelay + 0.8f, p.spawnFrom));
+            }
+            w.enemyPacks.AddRange(extra);
+        }
         level.waves = waves.ToList();
         EditorUtility.SetDirty(level);
     }

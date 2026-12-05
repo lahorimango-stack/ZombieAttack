@@ -141,6 +141,95 @@ public static partial class ZombieGameBuilder
         PlayerSettings.SetStackTraceLogType(LogType.Exception, StackTraceLogType.ScriptOnly);
         PlayerSettings.Android.optimizedFramePacing = true;   // 60 FPS ka frame pacing (Swappy)
         PlayerSettings.MTRendering = true;
+        PlayerSettings.gcIncremental = true;                   // kachra saaf karne ka jhatka frames mein bat jaye
+        ApplySizeSettings();
+    }
+
+    /// <summary>
+    /// Game ka size: pichli APK 140MB thi - 115MB sirf do CPU types (ARMv7+ARM64) ka IL2CPP code.
+    ///  - IL2CPP "Optimize Size": code chhota (ek do % dheema, mehsoos nahi hota)
+    ///  - Textures ASTC (Generic se chhote aur saaf), skybox 4K -> 2K
+    ///  - AAB (Play Store) on: har phone ko sirf apna CPU code milta hai
+    /// </summary>
+    [MenuItem("ZombieAttack/Tools/Apply Size Settings", priority = 62)]
+    public static void ApplySizeSettings()
+    {
+        var android = UnityEditor.Build.NamedBuildTarget.Android;
+        PlayerSettings.SetIl2CppCodeGeneration(android, UnityEditor.Build.Il2CppCodeGeneration.OptimizeSize);
+        EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC;
+        EditorUserBuildSettings.buildAppBundle = true;
+        EditorUserBuildSettings.development = false;
+
+        // Static batching band: har mahaul ke "Combined Mesh" (5MB) build mein - URP ka SRP Batcher bagair
+        // size barhaye draw calls sambhal leta hai
+        PlayerSettings.SetStaticBatchingForPlatform(BuildTarget.Android, false);
+        // High stripping (link.xml IAP/DOTween ko bachata hai)
+        PlayerSettings.SetManagedStrippingLevel(android, ManagedStrippingLevel.High);
+
+        // Skybox: cubemap ki had HAR FACE par lagti hai (6 x 2048 = 10.7MB) - 1024 face kaafi
+        // Zombies: 1024 textures ASTC 8x8 (phone par zombie chhote - farq nahi, size ~ 1/3)
+        int n = 0;
+        n += SetAndroidTex("Assets/SkyBoxes", t => t.textureShape == TextureImporterShape.TextureCube, 1024, TextureImporterFormat.ASTC_6x6);
+        n += SetAndroidTex("Assets/StudioNewPunch/Zombies", t => true, 1024, TextureImporterFormat.ASTC_8x8);
+
+        // Quality kam kiye bagair size kam:
+        // 1) UI sprites ke mipmaps band (UI hamesha poore size mein - mipmaps sirf 33% bekaar jagah)
+        int ui = 0;
+        foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets" }))
+        {
+            string p = AssetDatabase.GUIDToAssetPath(guid);
+            var imp = AssetImporter.GetAtPath(p) as TextureImporter;
+            if (imp == null || imp.textureType != TextureImporterType.Sprite || !imp.mipmapEnabled) continue;
+            imp.mipmapEnabled = false;
+            imp.SaveAndReimport();
+            ui++;
+        }
+        // 2) Lambi PCM (bina compression) awaazen -> Vorbis 70% (phone speaker par farq nahi)
+        int au = 0;
+        foreach (var guid in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Audio" }))
+        {
+            var ai = AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid)) as AudioImporter;
+            if (ai == null) continue;
+            var s = ai.GetOverrideSampleSettings("Android");
+            if (!ai.ContainsSampleSettingsOverride("Android")) s = ai.defaultSampleSettings;
+            if (s.compressionFormat != AudioCompressionFormat.PCM) continue;
+            s.compressionFormat = AudioCompressionFormat.Vorbis;
+            s.quality = 0.7f;
+            ai.SetOverrideSampleSettings("Android", s);
+            ai.SaveAndReimport();
+            au++;
+        }
+        // 3) Build compression LZ4HC (wahi data, chhota - sirf build thoda lamba)
+        bool hc = false;
+        try
+        {
+            var m = typeof(EditorUserBuildSettings).GetMethod("SetCompressionType", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            var enumType = typeof(Editor).Assembly.GetType("UnityEditor.Compression");
+            if (m != null && enumType != null) { m.Invoke(null, new object[] { BuildTargetGroup.Android, System.Enum.Parse(enumType, "Lz4HC") }); hc = true; }
+        }
+        catch (System.Exception e) { Debug.LogWarning("[Builder] LZ4HC set nahi hua: " + e.Message); }
+        Debug.Log($"[Builder] Size settings applied (textures changed: {n}, ui mips off: {ui}, pcm->vorbis: {au}, lz4hc={hc})");
+    }
+
+    private static int SetAndroidTex(string dir, System.Func<TextureImporter, bool> filter, int maxSize, TextureImporterFormat fmt)
+    {
+        int n = 0;
+        foreach (var guid in AssetDatabase.FindAssets("t:Texture", new[] { dir }))
+        {
+            var imp = AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid)) as TextureImporter;
+            if (imp == null || !filter(imp)) continue;
+            var ps = imp.GetPlatformTextureSettings("Android");
+            bool normal = imp.textureType == TextureImporterType.NormalMap;
+            var want = normal ? TextureImporterFormat.ASTC_6x6 : fmt;   // normal map 8x8 par kharab lagte hain
+            if (ps.overridden && ps.maxTextureSize <= maxSize && ps.format == want) continue;
+            ps.overridden = true;
+            ps.maxTextureSize = Mathf.Min(maxSize, ps.maxTextureSize > 0 ? Mathf.Max(ps.maxTextureSize, 32) : maxSize);
+            ps.format = want;
+            imp.SetPlatformTextureSettings(ps);
+            imp.SaveAndReimport();
+            n++;
+        }
+        return n;
     }
 
     /// <summary>
